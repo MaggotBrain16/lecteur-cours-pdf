@@ -5,14 +5,16 @@ import { BarreHaut } from "../../app/Layout";
 import { useBibliotheque } from "../../app/BibliothequeContext";
 import { definirFavori } from "../../db/progression";
 import { ChipStatut, Icone, Miniature, Piste, Surligne } from "../../shared/ui";
-import type { Chapitre } from "./arbre";
+import { definirOrdre } from "../../db/cours";
+import { ListeTriable, Poignee } from "../../shared/Triable";
+import type { Chapitre, SousModule } from "./arbre";
 import { ouvrirImport } from "../importer/Import";
 import styles from "./PageCours.module.css";
 
 export function PageCours() {
   const { id } = useParams();
   const { hash } = useLocation();
-  const { arbre, recharger, miniature } = useBibliotheque();
+  const { arbre, recharger } = useBibliotheque();
   const cours = arbre.find((c) => c.id === Number(id));
 
   // Lien depuis l'arbre « #sm-12 » : on fait défiler jusqu'au sous-module.
@@ -31,11 +33,6 @@ export function PageCours() {
         </main>
       </>
     );
-  }
-
-  async function basculerFavori(c: Chapitre) {
-    await definirFavori(c.empreinte, !c.favori);
-    await recharger();
   }
 
   const { lus, total, pourcentage } = cours.progression;
@@ -69,52 +66,91 @@ export function PageCours() {
         </section>
 
         <div className={styles.sousModules}>
-          {cours.sousModules.map((sm) => (
-            // <details> : dépliable nativement, au clavier compris (Entrée / Espace sur le titre).
-            <details key={sm.id} id={`sm-${sm.id}`} open className={`carte ${styles.sousModule}`}>
-              <summary className={styles.resume}>
-                <span className={styles.chevron}>
-                  <Icone nom="chevronDroite" />
-                </span>
-                <h2 className={styles.titreSm}>
-                  {sm.libelle}
-                  {sm.nonClasse && <span className="gris"> (PDF à ranger dans un dossier)</span>}
-                </h2>
-                <span className="gris">
-                  {sm.chapitres.length} chapitre{sm.chapitres.length > 1 ? "s" : ""}
-                </span>
-                <span className={styles.mini}>
-                  <Piste pourcentage={sm.progression.pourcentage} libelle={`Progression ${sm.libelle}`} hauteur={8} />
-                </span>
-                <strong className={styles.pourcent}>{sm.progression.pourcentage} %</strong>
-              </summary>
-              <ul className={styles.chapitres}>
-                {sm.chapitres.map((c) => (
-                  <li key={c.id} className={styles.ligne}>
-                    <Miniature largeur={38} src={miniature(c)} />
-                    <Link to={`/chapitre/${c.id}`} className={styles.lienChapitre}>
-                      <strong>{c.titre}</strong>
-                      <span className="gris">{infoChapitre(c)}</span>
-                    </Link>
-                    <ChipStatut statut={c.statut} />
-                    <button
-                      type="button"
-                      className="btn btn-icone btn-fantome"
-                      aria-pressed={c.favori}
-                      aria-label={`Favori : ${c.titre}`}
-                      style={{ color: c.favori ? "var(--etoile)" : "var(--gris)" }}
-                      onClick={() => basculerFavori(c)}
-                    >
-                      <Icone nom="etoile" taille={20} plein={c.favori} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ))}
+          <ListeTriable
+            ids={cours.sousModules.filter((s) => !s.nonClasse).map((s) => s.id)}
+            nom={(id) => cours.sousModules.find((s) => s.id === id)?.libelle ?? ""}
+            onReordonner={async (ids) => {
+              await definirOrdre("sous_module", ids);
+              await recharger();
+            }}
+            rendu={(id) => <Section sm={cours.sousModules.find((s) => s.id === id)!} />}
+          />
+          {/* « Non classé » : toujours en dernier, non déplaçable. */}
+          {cours.sousModules
+            .filter((s) => s.nonClasse)
+            .map((sm) => (
+              <Section key={sm.id} sm={sm} />
+            ))}
         </div>
       </main>
     </>
+  );
+}
+
+/** Un sous-module dépliable et ses chapitres (réordonnables). */
+function Section({ sm }: { sm: SousModule }) {
+  const { recharger } = useBibliotheque();
+  return (
+    // <details> : dépliable nativement, au clavier compris (Entrée / Espace sur le titre).
+    <details id={`sm-${sm.id}`} open className={`carte ${styles.sousModule}`}>
+      <summary className={styles.resume}>
+        {!sm.nonClasse && <Poignee libelle={sm.libelle} />}
+        <span className={styles.chevron}>
+          <Icone nom="chevronDroite" />
+        </span>
+        <h2 className={styles.titreSm}>
+          {sm.libelle}
+          {sm.nonClasse && <span className="gris"> (PDF à ranger dans un dossier)</span>}
+        </h2>
+        <span className="gris">
+          {sm.chapitres.length} chapitre{sm.chapitres.length > 1 ? "s" : ""}
+        </span>
+        <span className={styles.mini}>
+          <Piste pourcentage={sm.progression.pourcentage} libelle={`Progression ${sm.libelle}`} hauteur={8} />
+        </span>
+        <strong className={styles.pourcent}>{sm.progression.pourcentage} %</strong>
+      </summary>
+      <div className={styles.chapitres}>
+        <ListeTriable
+          ids={sm.chapitres.map((c) => c.id)}
+          nom={(id) => sm.chapitres.find((c) => c.id === id)?.titre ?? ""}
+          onReordonner={async (ids) => {
+            await definirOrdre("chapitre", ids);
+            await recharger();
+          }}
+          rendu={(id) => <LigneChapitre c={sm.chapitres.find((c) => c.id === id)!} />}
+        />
+      </div>
+    </details>
+  );
+}
+
+function LigneChapitre({ c }: { c: Chapitre }) {
+  const { recharger, miniature } = useBibliotheque();
+  async function basculerFavori() {
+    await definirFavori(c.empreinte, !c.favori);
+    await recharger();
+  }
+  return (
+    <div className={styles.ligne}>
+      <Poignee libelle={c.titre} />
+      <Miniature largeur={38} src={miniature(c)} />
+      <Link to={`/chapitre/${c.id}`} className={styles.lienChapitre}>
+        <strong>{c.titre}</strong>
+        <span className="gris">{infoChapitre(c)}</span>
+      </Link>
+      <ChipStatut statut={c.statut} />
+      <button
+        type="button"
+        className="btn btn-icone btn-fantome"
+        aria-pressed={c.favori}
+        aria-label={`Favori : ${c.titre}`}
+        style={{ color: c.favori ? "var(--etoile)" : "var(--gris)" }}
+        onClick={basculerFavori}
+      >
+        <Icone nom="etoile" taille={20} plein={c.favori} />
+      </button>
+    </div>
   );
 }
 

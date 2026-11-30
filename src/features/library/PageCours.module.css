@@ -82,8 +82,6 @@ details[open] > .resume .chevron {
 }
 
 .chapitres {
-  list-style: none;
-  margin: 0;
   padding: 0 10px 10px;
   display: flex;
   flex-direction: column;
