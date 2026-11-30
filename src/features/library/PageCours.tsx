@@ -28,7 +28,7 @@ export function PageCours() {
         <BarreHaut fil={[{ libelle: "Accueil", vers: "/" }]} />
         <main className={styles.page}>
           <p>
-            Ce cours n'existe plus (dossier renommé ou supprimé). <Link to="/">Retour à l'accueil</Link>
+            Ce cours n'existe plus (dossier renommé ou supprimé). <Link viewTransition to="/">Retour à l'accueil</Link>
           </p>
         </main>
       </>
@@ -139,7 +139,7 @@ function LigneChapitre({ c }: { c: Chapitre }) {
     <div className={styles.ligne}>
       <Poignee libelle={c.titre} />
       <Miniature largeur={38} src={miniature(c)} />
-      <Link to={`/chapitre/${c.id}`} className={styles.lienChapitre}>
+      <Link viewTransition to={`/chapitre/${c.id}`} className={styles.lienChapitre}>
         <strong>{c.titre}</strong>
         <span className="gris">{infoChapitre(c)}</span>
       </Link>

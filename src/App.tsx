@@ -1,18 +1,39 @@
-// Composant racine : choisit l'écran selon l'état de l'app, puis les routes.
-import { Route, Routes, useLocation } from "react-router";
-import { FiletErreur } from "./app/FiletErreur";
+// Routes de l'app et composant racine (choix de l'écran selon l'état de l'app).
+// Routeur « data » (createHashRouter) : c'est lui qui permet les transitions fluides entre écrans
+// (View Transitions : l'ancien écran se fond dans le nouveau, ce qui ne change pas reste immobile).
+import { createHashRouter, Outlet, useLocation } from "react-router";
 import { BibliothequeProvider, useBibliotheque } from "./app/BibliothequeContext";
+import { FiletErreur } from "./app/FiletErreur";
 import { Layout } from "./app/Layout";
 import { Accueil } from "./features/library/Accueil";
 import { Bienvenue } from "./features/library/Bienvenue";
 import { PageListe } from "./features/library/ListeChapitres";
 import { PageCours } from "./features/library/PageCours";
-import { Lecteur } from "./features/reader/Lecteur";
 import { Import } from "./features/importer/Import";
+import { Lecteur } from "./features/reader/Lecteur";
 import { Palette } from "./features/search/Palette";
 import { Reglages } from "./features/settings/Reglages";
 
-export default function App() {
+export const routeur = createHashRouter([
+  {
+    element: <App />,
+    children: [
+      {
+        element: <Layout />,
+        children: [
+          { index: true, element: <Accueil /> },
+          { path: "cours/:id", element: <PageCours /> },
+          { path: "liste/:type", element: <PageListe /> },
+          { path: "reglages", element: <Reglages /> },
+        ],
+      },
+      // Le lecteur occupe toute la fenêtre : pas de barre latérale.
+      { path: "chapitre/:id", element: <Lecteur /> },
+    ],
+  },
+]);
+
+function App() {
   return (
     <BibliothequeProvider>
       <Ecrans />
@@ -30,21 +51,12 @@ function Ecrans() {
 
   return (
     <>
-      {/* Palette Ctrl+K : présente sur tous les écrans, y compris le lecteur. */}
+      {/* Palette Ctrl+K et import : présents sur tous les écrans, y compris le lecteur. */}
       <Palette />
       <Import />
       {/* Changer de page réessaie l'affichage après une erreur. */}
       <FiletErreur cleReinitialisation={pathname}>
-      <Routes>
-      <Route element={<Layout />}>
-        <Route index element={<Accueil />} />
-        <Route path="cours/:id" element={<PageCours />} />
-        <Route path="liste/:type" element={<PageListe />} />
-        <Route path="reglages" element={<Reglages />} />
-      </Route>
-      {/* Le lecteur occupe toute la fenêtre : pas de barre latérale. */}
-      <Route path="chapitre/:id" element={<Lecteur />} />
-      </Routes>
+        <Outlet />
       </FiletErreur>
     </>
   );

@@ -14,7 +14,7 @@ MY_COURSES/
 ├── vite.config.ts                Configuration du serveur de dev / build front
 ├── src/                          Front React + TypeScript
 │   ├── main.tsx                  Monte React dans la page (routeur, polices embarquées, thème)
-│   ├── App.tsx                   Choix de l'écran (bienvenue / introuvable / app) et routes
+│   ├── App.tsx                   Routes (routeur « data », transitions entre écrans) et choix de l'écran
 │   ├── app/                      Ossature de l'interface
 │   │   ├── BibliothequeContext.tsx  État global : dossier, arbre, synchro, thème
 │   │   ├── FiletErreur.tsx       Filet de sécurité : un écran qui plante affiche un message, pas une page blanche

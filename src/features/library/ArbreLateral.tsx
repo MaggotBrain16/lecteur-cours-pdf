@@ -27,17 +27,17 @@ export function ArbreLateral() {
     <nav aria-label="Bibliothèque" className={styles.arbre}>
       <ul>
         <li>
-          <NavLink to="/" end className={classe}>
+          <NavLink viewTransition to="/" end className={classe}>
             <Icone nom="accueil" /> Accueil
           </NavLink>
         </li>
         <li>
-          <NavLink to="/liste/favoris" className={classe}>
+          <NavLink viewTransition to="/liste/favoris" className={classe}>
             <Icone nom="etoile" /> Favoris
           </NavLink>
         </li>
         <li>
-          <NavLink to="/liste/a-revoir" className={classe}>
+          <NavLink viewTransition to="/liste/a-revoir" className={classe}>
             <Icone nom="revoir" /> À revoir
             {aRevoir > 0 && <span className={`chip chip-a_revoir ${styles.compteur}`}>{aRevoir}</span>}
           </NavLink>
@@ -61,7 +61,7 @@ export function ArbreLateral() {
                   >
                     <Icone nom={ouvert ? "chevronBas" : "chevronDroite"} taille={14} />
                   </button>
-                  <NavLink to={`/cours/${cours.id}`} end className={classe}>
+                  <NavLink viewTransition to={`/cours/${cours.id}`} end className={classe}>
                     <span className={styles.pastille} style={{ background: cours.couleur }} />
                     <span className={styles.texte}>{cours.libelle}</span>
                     {cours.nonClasse && <IconeARanger />}
@@ -71,7 +71,7 @@ export function ArbreLateral() {
                   <ul className={styles.sousListe}>
                     {cours.sousModules.map((sm) => (
                       <li key={sm.id}>
-                        <NavLink to={`/cours/${cours.id}#sm-${sm.id}`} className={`${styles.lien} gris`}>
+                        <NavLink viewTransition to={`/cours/${cours.id}#sm-${sm.id}`} className={`${styles.lien} gris`}>
                           <span className={styles.texte}>{sm.libelle}</span>
                           {sm.nonClasse && <IconeARanger />}
                         </NavLink>
@@ -87,7 +87,7 @@ export function ArbreLateral() {
 
       <ul className={styles.bas}>
         <li>
-          <NavLink to="/reglages" className={classe}>
+          <NavLink viewTransition to="/reglages" className={classe}>
             <Icone nom="reglages" /> Réglages
           </NavLink>
         </li>

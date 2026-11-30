@@ -70,9 +70,9 @@ export function VueImage({ position, racine }: { position: Position; racine: str
         e.preventDefault();
         zoomer(1 / PAS_ZOOM);
       } else if (e.key === "ArrowRight" && suivant) {
-        navigate(`/chapitre/${suivant.id}`);
+        navigate(`/chapitre/${suivant.id}`, { viewTransition: true });
       } else if (e.key === "ArrowLeft" && precedent) {
-        navigate(`/chapitre/${precedent.id}`);
+        navigate(`/chapitre/${precedent.id}`, { viewTransition: true });
       }
     }
     window.addEventListener("keydown", touche);

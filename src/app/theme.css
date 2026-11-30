@@ -139,12 +139,9 @@ button { font: inherit; color: inherit; }
   display: block; height: 100%; background: var(--rose);
   border-radius: 3px 9px 4px 10px;
   box-shadow: inset 0 0 0 1px rgba(27, 42, 74, 0.12);
+  /* Quand la progression change (chapitre marqué lu), la barre s'allonge en douceur. */
   transition: width 0.4s var(--courbe);
-  /* À l'affichage, la barre se remplit depuis la gauche, comme un coup de surligneur. */
-  transform-origin: left;
-  animation: remplir 0.6s var(--courbe) both;
 }
-@keyframes remplir { from { transform: scaleX(0); } }
 
 /* --- Touche clavier --- */
 .kbd {
@@ -164,9 +161,15 @@ a.carte:hover, .carte:has(> a:hover), .carte:has(h3 a:hover) {
   box-shadow: var(--ombre), 0 14px 30px -18px rgba(27, 42, 74, 0.35);
 }
 
-/* Apparition d'un écran : fondu + légère montée. */
 @keyframes apparaitre { from { opacity: 0; transform: translateY(6px); } }
-.apparition { animation: apparaitre var(--moyen) var(--courbe) both; }
+
+/* Changement d'écran : fondu enchaîné (View Transitions). Ce qui ne change pas — barre du haut,
+   barre latérale — reste immobile ; seul le contenu qui change se fond dans le nouveau. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+  animation-timing-function: ease-out;
+}
 
 /* Étoile de favori : petit rebond quand on l'active. */
 @keyframes rebond { 40% { transform: scale(1.35); } }
@@ -194,4 +197,5 @@ details[open]::details-content { block-size: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
