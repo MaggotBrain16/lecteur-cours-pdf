@@ -8,6 +8,10 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(() => ({
   plugins: [react()],
 
+  // App de bureau chargée depuis le disque : un gros fichier JS (pdf.js) n'a pas de coût réseau.
+  // On relève donc le seuil d'avertissement plutôt que de découper le code pour rien.
+  build: { chunkSizeWarningLimit: 2000 },
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors

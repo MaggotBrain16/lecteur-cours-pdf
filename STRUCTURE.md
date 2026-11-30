@@ -4,6 +4,7 @@
 
 ```
 MY_COURSES/
+├── README.md                     Installation, lancement, tests, construction de l'installeur, architecture
 ├── docs/                         Conception validée (étapes 1 à 3)
 │   ├── 01-specification-technique.md   Architecture, librairies, stratégies scan / indexation / surveillance
 │   └── 02-modele-donnees.md            Schéma SQLite, diagramme de classes, diagrammes d'activité

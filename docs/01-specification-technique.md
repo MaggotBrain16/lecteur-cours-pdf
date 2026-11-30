@@ -193,7 +193,7 @@ Amélioration possible : rapprocher les dossiers par l'ensemble des empreintes q
 - Thème : paramètre `theme` = `clair | sombre | systeme` → `data-theme` sur `<html>` + écoute de
   `matchMedia('(prefers-color-scheme: dark)')`.
 - Responsive : grille CSS ; sous 900 px la barre latérale devient un tiroir (bouton ☰, Échap pour fermer).
-- Accessibilité : arbre `role="tree"` navigable aux flèches, `:focus-visible` marqué, cibles ≥ 32 px,
+- Accessibilité : arbre de navigation en « boutons dépliables + liens » (`aria-expanded`, parcours à Tab — plus simple et aussi accessible qu'un `role="tree"` piloté aux flèches), `:focus-visible` marqué, cibles ≥ 32 px,
   contrastes AA dans les deux thèmes, annonces `aria-live` pour la progression d'indexation.
 
 ## 14. Tests prévus
