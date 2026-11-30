@@ -13,3 +13,21 @@ export function db(): Promise<Database> {
   connexion ??= Database.load(BASE);
   return connexion;
 }
+
+/**
+ * Découpe `lignes` en lots et appelle `executer` avec, pour chaque lot, les marqueurs SQL
+ * « ($1, $2), ($3, $4) … » et la liste aplatie des valeurs.
+ * Sert aux INSERT multi-lignes et aux `IN (…)` : une requête par lot au lieu d'une par ligne.
+ */
+export async function parLots(
+  lignes: unknown[][],
+  executer: (marqueurs: string, valeurs: unknown[]) => Promise<unknown>,
+  taille = 100,
+): Promise<void> {
+  for (let debut = 0; debut < lignes.length; debut += taille) {
+    const lot = lignes.slice(debut, debut + taille);
+    let n = 0;
+    const marqueurs = lot.map((ligne) => `(${ligne.map(() => `$${++n}`).join(", ")})`).join(", ");
+    await executer(marqueurs, lot.flat());
+  }
+}

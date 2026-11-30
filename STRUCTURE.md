@@ -15,11 +15,18 @@ MY_COURSES/
 │   ├── main.tsx                  Monte React dans la page
 │   ├── App.tsx                   Composant racine
 │   ├── db/                       Accès à la base (tout le SQL de l'app est ici)
-│   │   ├── client.ts             Connexion unique à SQLite (plugin-sql)
+│   │   ├── client.ts             Connexion unique à SQLite (plugin-sql) + helper `parLots` (requêtes groupées)
+│   │   ├── chapitres.ts          Lecture des chapitres et application d'une réconciliation (cours, sous-modules, chapitres)
 │   │   └── parametres.ts         Réglages clé / valeur (racine, thème)
-│   └── shared/                   Code commun sans dépendance à l'interface
+│   ├── features/                 Une fonctionnalité = un dossier
+│   │   └── sync/                 Synchronisation dossier ↔ base
+│   │       ├── types.ts          Types échangés avec la commande Rust scan_root
+│   │       ├── reconciliation.ts Compare base et disque → changements (fonction pure, testée)
+│   │       └── synchro.ts        Orchestration : scan → réconciliation → base, puis surveillance du dossier
+│   └── shared/                   Code commun sans dépendance à l'interface (chaque module a son *.test.ts)
 │       ├── nommage.ts            Libellés affichés (préfixe « Module 03 - » masqué) et ordre de tri
-│       └── nommage.test.ts       Tests Vitest
+│       ├── couleurs.ts           Palette pastel des cours
+│       └── fileUnique.ts         Exécute une tâche sans chevauchement, regroupe les demandes en rafale
 └── src-tauri/                    Back Rust (Tauri v2)
     ├── Cargo.toml                Dépendances Rust (tauri, plugins sql / fs / dialog, blake3 ; tempfile pour les tests)
     ├── tauri.conf.json           Fenêtre, CSP (100 % hors ligne), packaging
