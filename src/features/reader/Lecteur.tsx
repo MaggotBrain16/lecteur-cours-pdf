@@ -7,6 +7,7 @@ import { readFile } from "@tauri-apps/plugin-fs";
 import "pdfjs-dist/web/pdf_viewer.css";
 import { useBibliotheque } from "../../app/BibliothequeContext";
 import { definirNbPages } from "../../db/chapitres";
+import { ecrireParametre, lireParametre } from "../../db/parametres";
 import { definirFavori, definirStatut, lireDernierePage, noterOuverture, noterPage } from "../../db/progression";
 import { pdfjsLib } from "../../shared/pdf";
 import { Icone } from "../../shared/ui";
@@ -25,6 +26,10 @@ function zoomParDefaut(vue: PDFViewer) {
   vue.currentScaleValue = "page-width";
   if (vue.currentScale > 1) vue.currentScale = 1;
 }
+
+/** Modes d'affichage de pdf.js : une page, ou deux pages côte à côte (1-2, 3-4…). */
+const UNE_PAGE = 0;
+const DEUX_PAGES = 1; // SpreadMode.ODD : chaque paire commence par une page impaire
 
 /** Route /chapitre/:id?page=N&q=terme */
 export function Lecteur() {
@@ -74,6 +79,8 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
   const [page, setPage] = useState<number | null>(null);
   const [nbPages, setNbPages] = useState(chapitre.nbPages ?? 0);
   const [echelle, setEchelle] = useState(1);
+  // Affichage sur deux pages : préférence mémorisée (table parametre), proposée seulement si le PDF a 2 pages ou plus.
+  const [deuxPages, setDeuxPages] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [champPage, setChampPage] = useState("1");
   const [rechercheOuverte, setRechercheOuverte] = useState(Boolean(termeDemande));
@@ -101,6 +108,7 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
     let chargement: ReturnType<typeof pdfjsLib.getDocument> | null = null;
     // Page d'ouverture : celle demandée (recherche), sinon la dernière lue (relue en base au chargement).
     let pageDepart = pageDemandee ?? 1;
+    let deuxPagesPrefere = false;
 
     const eventBus = new EventBus();
     const liens = new PDFLinkService({ eventBus });
@@ -112,6 +120,11 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
 
     // Les pages sont prêtes : largeur de page, puis aller à la bonne page.
     eventBus.on("pagesinit", () => {
+      // Le mode deux pages doit être posé AVANT le zoom : « largeur de page » tient alors compte des deux pages.
+      if (deuxPagesPrefere && vue.pagesCount > 1) {
+        vue.spreadMode = DEUX_PAGES;
+        setDeuxPages(true);
+      }
       zoomParDefaut(vue);
       vue.currentPageNumber = Math.min(pageDepart, vue.pagesCount) || 1;
       if (termeDemande) chercher(termeDemande);
@@ -132,6 +145,7 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
       try {
         const chemin = await join(racine, ...chapitre.cheminRelatif.split("/"));
         if (!pageDemandee) pageDepart = await lireDernierePage(chapitre.empreinte);
+        deuxPagesPrefere = (await lireParametre("double_page")) === "1";
         const donnees = await readFile(chemin);
         chargement = pdfjsLib.getDocument({ data: donnees });
         const pdf = await chargement.promise;
@@ -223,6 +237,18 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
     const n = Math.round(Number(champPage));
     if (visionneuse.current && n >= 1 && n <= nbPages) visionneuse.current.currentPageNumber = n;
     else setChampPage(String(page ?? 1)); // saisie invalide : on remet la page actuelle
+  }
+
+  function basculerDeuxPages() {
+    const vue = visionneuse.current;
+    if (!vue) return;
+    const actif = !deuxPages;
+    const page = vue.currentPageNumber;
+    vue.spreadMode = actif ? DEUX_PAGES : UNE_PAGE;
+    zoomParDefaut(vue); // la page (ou la paire) doit tenir dans la fenêtre
+    vue.currentPageNumber = page; // rester sur la même page après le changement de mise en page
+    setDeuxPages(actif);
+    void ecrireParametre("double_page", actif ? "1" : "0");
   }
 
   async function changerStatut(statut: Statut) {
@@ -350,6 +376,18 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
           >
             <Icone nom="largeur" />
           </button>
+          {nbPages > 1 && (
+            <button
+              type="button"
+              className={`btn btn-icone btn-fantome ${deuxPages ? styles.outilActif : ""}`}
+              aria-pressed={deuxPages}
+              aria-label="Afficher deux pages côte à côte"
+              title={deuxPages ? "Revenir à une page" : "Deux pages côte à côte"}
+              onClick={basculerDeuxPages}
+            >
+              <Icone nom="deuxPages" />
+            </button>
+          )}
           <span className={styles.separateur} />
           <form onSubmit={allerPage} className={styles.page}>
             <label htmlFor="page" className="gris">Page</label>

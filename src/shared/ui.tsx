@@ -39,6 +39,12 @@ const TRACES = {
   moins: <path d="M5 12h14" />,
   plus: <path d="M12 5v14M5 12h14" />,
   largeur: <path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" />,
+  deuxPages: (
+    <>
+      <rect x="2.5" y="4" width="8.5" height="16" rx="1.5" />
+      <rect x="13" y="4" width="8.5" height="16" rx="1.5" />
+    </>
+  ),
   fichier: (
     <>
       <path d="M6 3h9l4 4v14H6z" />

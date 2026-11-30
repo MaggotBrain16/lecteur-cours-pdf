@@ -181,6 +181,12 @@
 .outils :global(.btn) {
   height: 38px;
 }
+/* Bouton d'outil activé (ex. deux pages) : fond rose comme les autres états « actifs ». */
+.outilActif {
+  background: var(--rose) !important;
+  color: var(--encre-fixe) !important;
+}
+
 .separateur {
   width: 1px;
   height: 24px;
