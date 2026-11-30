@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Source de l'icône de l'app. Régénérer toutes les tailles : npx tauri icon src-tauri/icons/source.svg -->
+  <!-- Fond : encre bleu nuit de l'app -->
+  <rect x="32" y="32" width="960" height="960" rx="220" fill="#1B2A4A"/>
+  <!-- Fiche de cours, légèrement inclinée -->
+  <g transform="rotate(-7 512 540)">
+    <rect x="262" y="190" width="500" height="660" rx="44" fill="#FFFFFF"/>
+    <!-- Titre de la fiche -->
+    <rect x="330" y="275" width="250" height="40" rx="12" fill="#1B2A4A"/>
+    <!-- Ligne surlignée en rose (le « coup de surligneur » de l'app) -->
+    <path d="M318 395 C 420 380, 610 384, 708 392 L 704 458 C 600 452, 420 450, 322 462 Z" fill="#FFB8D0"/>
+    <rect x="330" y="410" width="360" height="30" rx="10" fill="#1B2A4A"/>
+    <!-- Lignes de texte -->
+    <rect x="330" y="510" width="364" height="26" rx="10" fill="#C9D0DD"/>
+    <rect x="330" y="575" width="300" height="26" rx="10" fill="#C9D0DD"/>
+    <rect x="330" y="640" width="340" height="26" rx="10" fill="#C9D0DD"/>
+    <rect x="330" y="705" width="220" height="26" rx="10" fill="#C9D0DD"/>
+  </g>
+</svg>

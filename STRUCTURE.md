@@ -4,8 +4,11 @@
 
 ```
 MY_COURSES/
-├── README.md                     Installation, lancement, tests, construction de l'installeur, architecture
-├── docs/                         Conception validée (étapes 1 à 3)
+├── README.md                     Téléchargement, fonctionnalités, développement, architecture
+├── CHANGELOG.md                  Historique des versions
+├── .gitattributes                Fins de ligne normalisées (LF) dans le dépôt
+├── docs/                         Conception et documentation
+│   ├── GUIDE-UTILISATEUR.md            Guide d'utilisation de l'app
 │   ├── 01-specification-technique.md   Architecture, librairies, stratégies scan / indexation / surveillance
 │   └── 02-modele-donnees.md            Schéma SQLite, diagramme de classes, diagrammes d'activité
 ├── index.html                    Page HTML hôte chargée par la fenêtre Tauri
@@ -64,7 +67,8 @@ MY_COURSES/
 │       └── fileUnique.ts         Exécute une tâche sans chevauchement, regroupe les demandes en rafale
 └── src-tauri/                    Back Rust (Tauri v2)
     ├── Cargo.toml                Dépendances Rust (tauri, plugins sql / fs / dialog, blake3 ; tempfile pour les tests)
-    ├── tauri.conf.json           Fenêtre, CSP (100 % hors ligne), packaging
+    ├── tauri.conf.json           Fenêtre, CSP (100 % hors ligne), installeur NSIS en français
+    ├── icons/                    Icônes de l'app (générées depuis source.svg avec « npx tauri icon »)
     ├── capabilities/default.json Permissions accordées au front
     ├── migrations/001_schema.sql Schéma SQLite initial (tables + FTS5), joué au premier lancement
     └── src/

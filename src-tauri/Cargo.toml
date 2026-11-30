@@ -1,6 +1,6 @@
 [package]
 name = "revisions"
-version = "0.1.0"
+version = "1.0.0"
 description = "Lecteur de fiches de cours PDF"
 authors = []
 edition = "2024"
