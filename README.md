@@ -1,6 +1,7 @@
 # Révisions
 
-Application de bureau (Windows) pour lire et réviser ses fiches de cours PDF, 100 % hors ligne.
+Application de bureau (Windows) pour lire et réviser ses fiches de cours PDF et images
+(PNG, JPEG, WebP, GIF, BMP), 100 % hors ligne.
 Bibliothèque en trois niveaux (cours › sous-modules › chapitres), lecteur intégré, progression,
 favoris et recherche plein texte dans les PDF.
 
@@ -122,7 +123,7 @@ Pourquoi ce découpage :
 
 ## Limites connues
 
-- PDF scannés (images sans texte) : lisibles, mais pas cherchables (pas d'OCR).
+- Images et PDF scannés : lisibles, mais leur contenu n'est pas cherchable (pas d'OCR) ; on les retrouve par leur titre.
 - Renommer un **dossier** de cours ou de sous-module lui fait perdre son ordre manuel (ses chapitres gardent tout).
 - La surveillance du dossier a été validée sur disque local ; sur un dossier OneDrive ou réseau, les événements
   peuvent arriver en retard. Relancer l'app force une synchronisation complète.

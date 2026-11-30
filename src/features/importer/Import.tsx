@@ -7,6 +7,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useBibliotheque } from "../../app/BibliothequeContext";
 import { Icone } from "../../shared/ui";
+import { EXTENSIONS_IMAGES } from "../reader/communs";
 import styles from "./Import.module.css";
 
 /** Événement qui ouvre l'import ; `detail.coursId` présélectionne un cours. */
@@ -21,6 +22,9 @@ interface Bilan {
 }
 
 const NOUVEAU = "__nouveau__";
+/** Fichiers acceptés : PDF et images. */
+const EXTENSIONS = ["pdf", ...EXTENSIONS_IMAGES];
+const estAccepte = (chemin: string) => EXTENSIONS.includes(chemin.split(".").pop()?.toLowerCase() ?? "");
 const nomDeFichier = (chemin: string) => chemin.split(/[\\/]/).pop() ?? chemin;
 
 export function Import() {
@@ -54,7 +58,11 @@ export function Import() {
   // Bouton « Importer » : on demande d'abord les fichiers.
   useEffect(() => {
     async function surDemande(e: Event) {
-      const choix = await open({ multiple: true, title: "PDF à importer", filters: [{ name: "PDF", extensions: ["pdf"] }] });
+      const choix = await open({
+        multiple: true,
+        title: "Fichiers à importer",
+        filters: [{ name: "PDF et images", extensions: EXTENSIONS }],
+      });
       if (choix?.length) ouvrir(choix, (e as CustomEvent<{ coursId?: number }>).detail?.coursId);
     }
     window.addEventListener(OUVRIR_IMPORT, surDemande);
@@ -68,8 +76,8 @@ export function Import() {
       else if (e.payload.type === "leave") setSurvol(false);
       else if (e.payload.type === "drop") {
         setSurvol(false);
-        const pdf = e.payload.paths.filter((p) => p.toLowerCase().endsWith(".pdf"));
-        if (pdf.length) ouvrir(pdf);
+        const acceptes = e.payload.paths.filter(estAccepte);
+        if (acceptes.length) ouvrir(acceptes);
       }
     });
     return () => void arret.then((stop) => stop());
@@ -106,13 +114,13 @@ export function Import() {
       {survol && (
         <div className={styles.depot} aria-hidden="true">
           <Icone nom="importer" taille={40} />
-          Dépose tes PDF pour les importer
+          Dépose tes PDF ou images pour les importer
         </div>
       )}
 
       <dialog ref={dialogue} className={styles.dialogue} aria-labelledby="titre-import">
         <h2 id="titre-import">
-          Importer {fichiers.length} PDF
+          Importer {fichiers.length} fichier{fichiers.length > 1 ? "s" : ""}
         </h2>
         <ul className={styles.fichiers}>
           {fichiers.map((f) => (
@@ -127,8 +135,8 @@ export function Import() {
             {bilan.copies.length > 0 && (
               <p>
                 {bilan.copies.length > 1
-                  ? `${bilan.copies.length} PDF copiés. Ils apparaissent dans la bibliothèque dans un instant.`
-                  : "1 PDF copié. Il apparaît dans la bibliothèque dans un instant."}
+                  ? `${bilan.copies.length} fichiers copiés. Ils apparaissent dans la bibliothèque dans un instant.`
+                  : "1 fichier copié. Il apparaît dans la bibliothèque dans un instant."}
               </p>
             )}
             {bilan.sautes.length > 0 && <p className="gris">Déjà présent{bilan.sautes.length > 1 ? "s" : ""} à l'identique : {bilan.sautes.join(", ")}.</p>}
@@ -176,7 +184,7 @@ export function Import() {
                 />
               </label>
             )}
-            <p className="gris">Les PDF sont copiés : les originaux ne bougent pas, aucun fichier existant n'est remplacé.</p>
+            <p className="gris">Les fichiers sont copiés : les originaux ne bougent pas, aucun fichier existant n'est remplacé.</p>
             {erreur && <p className={styles.erreur} role="alert">{erreur}</p>}
             <div className={styles.actions}>
               <button type="button" className="btn" onClick={() => dialogue.current?.close()}>

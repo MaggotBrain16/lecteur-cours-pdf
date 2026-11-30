@@ -1,4 +1,4 @@
-//! Parcours du dossier racine et calcul des empreintes des PDF.
+//! Parcours du dossier racine et calcul des empreintes des documents (PDF et images).
 //!
 //! Organisation attendue sur le disque :
 //!   racine/Cours/Sous-module/Chapitre.pdf
@@ -134,7 +134,7 @@ fn lister(dossier: &Path, chemin: &[String], sortie: &mut Vec<Candidat>, erreurs
             let mut sous_chemin = chemin.to_vec();
             sous_chemin.push(nom);
             lister(&entree.path(), &sous_chemin, sortie, erreurs);
-        } else if type_.is_file() && est_pdf(&nom) {
+        } else if type_.is_file() && est_document(&nom) {
             sortie.push(candidat(chemin, &nom));
         }
     }
@@ -187,9 +187,15 @@ pub fn empreinte(chemin: &Path) -> io::Result<String> {
     Ok(hacheur.finalize().to_hex().to_string())
 }
 
-/// `.pdf` quelle que soit la casse (`.PDF`, `.Pdf`…).
-fn est_pdf(nom: &str) -> bool {
-    nom.to_lowercase().ends_with(".pdf")
+/// Extensions lues par l'app : PDF et images (même liste que EXTENSIONS_IMAGES dans src/features/reader/communs.tsx).
+pub const EXTENSIONS: [&str; 7] = ["pdf", "png", "jpg", "jpeg", "webp", "gif", "bmp"];
+
+/// Document lisible par l'app, quelle que soit la casse de l'extension (`.PDF`, `.Jpg`…).
+pub fn est_document(nom: &str) -> bool {
+    Path::new(nom)
+        .extension()
+        .map(|e| EXTENSIONS.contains(&e.to_string_lossy().to_lowercase().as_str()))
+        .unwrap_or(false)
 }
 
 /// Fichiers cachés (`.xxx`) et temporaires d'Office (`~$xxx`) : on les ignore.
@@ -271,6 +277,20 @@ mod tests {
         let chemins: Vec<_> = r.fichiers.iter().map(|f| f.chemin_relatif.as_str()).collect();
         assert_eq!(chemins, vec!["SQL/M1/MAJUSCULE.PDF"]);
         assert_eq!(r.fichiers[0].titre, "MAJUSCULE");
+    }
+
+    #[test]
+    fn accepte_les_images_et_retire_leur_extension_du_titre() {
+        let d = TempDir::new().unwrap();
+        for nom in ["schema.png", "photo.JPG", "photo2.jpeg", "carte.webp", "anim.gif", "scan.bmp"] {
+            ecrire(d.path(), &format!("SQL/M1/{nom}"), "x");
+        }
+        ecrire(d.path(), "SQL/M1/vecteur.svg", "x");
+        ecrire(d.path(), "SQL/M1/sans_extension", "x");
+        let r = scanner_sans_cache(d.path());
+        let mut titres: Vec<_> = r.fichiers.iter().map(|f| f.titre.as_str()).collect();
+        titres.sort();
+        assert_eq!(titres, vec!["anim", "carte", "photo", "photo2", "scan", "schema"]);
     }
 
     #[test]

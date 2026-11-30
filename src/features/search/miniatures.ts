@@ -26,6 +26,21 @@ export async function creerMiniature(pdf: PDFDocumentProxy, empreinte: string): 
   const vue = page.getViewport({ scale: echelle });
   const canvas = new OffscreenCanvas(Math.ceil(vue.width), Math.ceil(vue.height));
   await page.render({ canvas: canvas as unknown as HTMLCanvasElement, viewport: vue }).promise;
+  await enregistrer(canvas, empreinte);
+}
+
+/** Miniature d'un chapitre image : l'image réduite à LARGEUR pixels de large. */
+export async function creerMiniatureImage(image: Blob, empreinte: string): Promise<void> {
+  const bitmap = await createImageBitmap(image);
+  const echelle = Math.min(1, LARGEUR / bitmap.width);
+  const canvas = new OffscreenCanvas(Math.ceil(bitmap.width * echelle), Math.ceil(bitmap.height * echelle));
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  await enregistrer(canvas, empreinte);
+}
+
+/** Enregistre le canvas en WebP dans le dossier des miniatures. */
+async function enregistrer(canvas: OffscreenCanvas, empreinte: string): Promise<void> {
   const image = await canvas.convertToBlob({ type: "image/webp", quality: 0.8 });
   await mkdir(DOSSIER, { baseDir: BaseDirectory.AppLocalData, recursive: true });
   await writeFile(`${DOSSIER}/${empreinte}.webp`, new Uint8Array(await image.arrayBuffer()), {

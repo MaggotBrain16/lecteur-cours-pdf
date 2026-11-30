@@ -1,4 +1,4 @@
-//! Import manuel : copie des PDF choisis dans <racine>/<cours>/<sous-module>.
+//! Import manuel : copie des PDF et images choisis dans <racine>/<cours>/<sous-module>.
 //!
 //! Garanties :
 //! - un fichier existant n'est JAMAIS écrasé ni modifié (`create_new` échoue si le fichier existe) ;
@@ -10,7 +10,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::scan::empreinte;
+use crate::scan::{empreinte, est_document};
 
 /// Bilan d'un import, affiché à l'utilisateur.
 #[derive(Debug, Default, Serialize, PartialEq)]
@@ -36,8 +36,8 @@ pub fn importer(racine: &Path, cours: &str, sous_module: &str, sources: &[PathBu
     let mut resultat = ImportResultat::default();
     for source in sources {
         let nom = source.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        if !nom.to_lowercase().ends_with(".pdf") {
-            resultat.erreurs.push(format!("{nom} : ce n'est pas un PDF"));
+        if !est_document(&nom) {
+            resultat.erreurs.push(format!("{nom} : ni un PDF ni une image (PNG, JPEG, WebP, GIF, BMP)"));
             continue;
         }
         match copier(source, &destination, &nom) {
@@ -57,9 +57,12 @@ fn copier(source: &Path, dossier: &Path, nom: &str) -> io::Result<Option<String>
         return Ok(None);
     }
     // Sinon on cherche un nom libre : « Nom.pdf », puis « Nom (2).pdf », « Nom (3).pdf »…
-    let base = &nom[..nom.len() - 4];
+    // (l'extension d'origine est gardée : .png, .jpeg…)
+    let chemin = Path::new(nom);
+    let base = chemin.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let extension = chemin.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
     for n in 1.. {
-        let candidat = if n == 1 { nom.to_string() } else { format!("{base} ({n}).pdf") };
+        let candidat = if n == 1 { nom.to_string() } else { format!("{base} ({n}).{extension}") };
         // create_new : échoue si le fichier existe → aucun écrasement possible, même en cas de course.
         match OpenOptions::new().write(true).create_new(true).open(dossier.join(&candidat)) {
             Ok(mut destination) => {
@@ -137,6 +140,15 @@ mod tests {
         assert_eq!(r3.copies, vec!["a (3).pdf"]);
         assert_eq!(lire(racine.join("SQL/M/a.pdf")), "ORIGINAL");
         assert_eq!(lire(racine.join("SQL/M/a (3).pdf")), "V3");
+    }
+
+    #[test]
+    fn importe_les_images_et_garde_leur_extension_en_cas_de_doublon() {
+        let d = TempDir::new().unwrap();
+        let racine = d.path().join("cours");
+        importer(&racine, "SQL", "M", &[source(&d, "schema.jpeg", "V1")]).unwrap();
+        let r = importer(&racine, "SQL", "M", &[source(&d, "schema.jpeg", "V2")]).unwrap();
+        assert_eq!(r.copies, vec!["schema (2).jpeg"]);
     }
 
     #[test]
