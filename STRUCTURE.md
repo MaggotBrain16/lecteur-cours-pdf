@@ -17,6 +17,7 @@ MY_COURSES/
 │   ├── App.tsx                   Choix de l'écran (bienvenue / introuvable / app) et routes
 │   ├── app/                      Ossature de l'interface
 │   │   ├── BibliothequeContext.tsx  État global : dossier, arbre, synchro, thème
+│   │   ├── FiletErreur.tsx       Filet de sécurité : un écran qui plante affiche un message, pas une page blanche
 │   │   ├── Layout.tsx / .module.css Barre latérale (tiroir sous 900 px) + barre du haut avec fil d'Ariane
 │   │   ├── theme.css             Couleurs (clair / sombre) et briques communes (.btn, .chip, .piste, .mk…)
 │   │   └── theme.ts              Thème clair / sombre / système, mémorisé

@@ -1,5 +1,6 @@
 // Composant racine : choisit l'écran selon l'état de l'app, puis les routes.
-import { Route, Routes } from "react-router";
+import { Route, Routes, useLocation } from "react-router";
+import { FiletErreur } from "./app/FiletErreur";
 import { BibliothequeProvider, useBibliotheque } from "./app/BibliothequeContext";
 import { Layout } from "./app/Layout";
 import { Accueil } from "./features/library/Accueil";
@@ -21,6 +22,7 @@ export default function App() {
 
 function Ecrans() {
   const { etat, arbre } = useBibliotheque();
+  const { pathname } = useLocation();
   if (etat === "sans-dossier") return <Bienvenue />;
   if (etat === "introuvable") return <Bienvenue introuvable />;
   // Pendant le premier scan, on attend d'avoir quelque chose à montrer.
@@ -31,6 +33,8 @@ function Ecrans() {
       {/* Palette Ctrl+K : présente sur tous les écrans, y compris le lecteur. */}
       <Palette />
       <Import />
+      {/* Changer de page réessaie l'affichage après une erreur. */}
+      <FiletErreur cleReinitialisation={pathname}>
       <Routes>
       <Route element={<Layout />}>
         <Route index element={<Accueil />} />
@@ -41,6 +45,7 @@ function Ecrans() {
       {/* Le lecteur occupe toute la fenêtre : pas de barre latérale. */}
       <Route path="chapitre/:id" element={<Lecteur />} />
       </Routes>
+      </FiletErreur>
     </>
   );
 }

@@ -1,6 +1,6 @@
 // Liste réordonnable par glisser-déposer, à la souris ET au clavier (bibliothèque dnd-kit).
 // Clavier : Tab jusqu'à la poignée ⠿, Espace pour saisir, flèches pour déplacer, Espace pour déposer, Échap pour annuler.
-import { createContext, useContext, useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { createContext, useContext, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import {
   closestCenter,
   DndContext,
@@ -32,13 +32,23 @@ interface Props {
   rendu: (id: number) => ReactNode;
 }
 
+/**
+ * Ordre à afficher : celui du dernier dépôt s'il contient exactement les éléments reçus, sinon `ids`.
+ * (Bug corrigé : en passant d'un cours à l'autre, l'ancien ordre contenait des sous-modules
+ * qui n'existaient pas dans le nouveau cours → écran blanc.) Testé dans Triable.test.ts.
+ */
+export function ordreAffiche(ordreLocal: number[] | null, ids: number[]): number[] {
+  const memesElements = ordreLocal !== null && ordreLocal.length === ids.length && ids.every((id) => ordreLocal.includes(id));
+  return memesElements ? ordreLocal : ids;
+}
+
 export function ListeTriable({ ids, nom, onReordonner, grille = false, rendu }: Props) {
-  // Ordre affiché, mis à jour tout de suite au dépôt (sans attendre la base) : pas de saut visuel.
-  const [ordre, setOrdre] = useState(ids);
-  // Quand la base renvoie un nouvel ordre (ou des éléments ajoutés / retirés), on s'aligne dessus.
-  // On compare le contenu (`cle`) et non le tableau, recréé à chaque affichage.
-  const cle = ids.join(",");
-  useEffect(() => setOrdre(cle ? cle.split(",").map(Number) : []), [cle]);
+  // Ordre choisi au dernier dépôt, affiché tout de suite sans attendre la base (pas de saut visuel).
+  const [ordreLocal, setOrdre] = useState<number[] | null>(null);
+  // On ne l'utilise que s'il contient exactement les éléments reçus. Sinon (autre cours affiché,
+  // sous-module ajouté ou supprimé par une synchro), on affiche `ids` : jamais d'identifiant périmé.
+  // Calculé à chaque affichage, sans useEffect : un effet arriverait un affichage trop tard.
+  const ordre = ordreAffiche(ordreLocal, ids);
 
   const capteurs = useSensors(
     // 5 px de mouvement avant de commencer : un simple clic sur la poignée ne déclenche pas de glisser.
