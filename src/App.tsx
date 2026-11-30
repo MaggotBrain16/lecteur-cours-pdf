@@ -7,6 +7,7 @@ import { Bienvenue } from "./features/library/Bienvenue";
 import { PageListe } from "./features/library/ListeChapitres";
 import { PageCours } from "./features/library/PageCours";
 import { Lecteur } from "./features/reader/Lecteur";
+import { Import } from "./features/importer/Import";
 import { Palette } from "./features/search/Palette";
 import { Reglages } from "./features/settings/Reglages";
 
@@ -29,6 +30,7 @@ function Ecrans() {
     <>
       {/* Palette Ctrl+K : présente sur tous les écrans, y compris le lecteur. */}
       <Palette />
+      <Import />
       <Routes>
       <Route element={<Layout />}>
         <Route index element={<Accueil />} />

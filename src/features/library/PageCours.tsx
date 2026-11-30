@@ -6,6 +6,7 @@ import { useBibliotheque } from "../../app/BibliothequeContext";
 import { definirFavori } from "../../db/progression";
 import { ChipStatut, Icone, Miniature, Piste, Surligne } from "../../shared/ui";
 import type { Chapitre } from "./arbre";
+import { ouvrirImport } from "../importer/Import";
 import styles from "./PageCours.module.css";
 
 export function PageCours() {
@@ -40,7 +41,13 @@ export function PageCours() {
   const { lus, total, pourcentage } = cours.progression;
   return (
     <>
-      <BarreHaut fil={[{ libelle: "Accueil", vers: "/" }, { libelle: cours.libelle }]} />
+      <BarreHaut fil={[{ libelle: "Accueil", vers: "/" }, { libelle: cours.libelle }]}>
+        {!cours.nonClasse && (
+          <button type="button" className="btn btn-encre" onClick={() => ouvrirImport(cours.id)}>
+            <Icone nom="importer" /> Importer dans {cours.libelle}
+          </button>
+        )}
+      </BarreHaut>
       <main className={styles.page}>
         <section className={styles.entete}>
           <div className={styles.enteteTitre}>

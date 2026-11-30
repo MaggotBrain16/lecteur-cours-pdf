@@ -4,6 +4,7 @@ import { BarreHaut } from "../../app/Layout";
 import { useBibliotheque } from "../../app/BibliothequeContext";
 import { Icone, Miniature, Piste, Surligne } from "../../shared/ui";
 import { ListeChapitres } from "./ListeChapitres";
+import { ouvrirImport } from "../importer/Import";
 import { chapitresRecents, cheminLisible, tousLesChapitres, type Chapitre } from "./arbre";
 import styles from "./Accueil.module.css";
 
@@ -19,7 +20,11 @@ export function Accueil() {
 
   return (
     <>
-      <BarreHaut fil={[{ libelle: "Accueil" }]} />
+      <BarreHaut fil={[{ libelle: "Accueil" }]}>
+        <button type="button" className="btn btn-encre" onClick={() => ouvrirImport()}>
+          <Icone nom="importer" /> Importer des PDF
+        </button>
+      </BarreHaut>
       <main className={styles.page}>
         <section aria-labelledby="t-bonjour" className={styles.section}>
           <div>
