@@ -17,6 +17,15 @@ import styles from "./Lecteur.module.css";
 
 type Position = NonNullable<ReturnType<typeof situerChapitre>>;
 
+/**
+ * Zoom d'ouverture : 100 % (taille réelle). Si la page est plus large que la fenêtre,
+ * on la réduit juste assez pour qu'elle tienne en largeur.
+ */
+function zoomParDefaut(vue: PDFViewer) {
+  vue.currentScaleValue = "page-width";
+  if (vue.currentScale > 1) vue.currentScale = 1;
+}
+
 /** Route /chapitre/:id?page=N&q=terme */
 export function Lecteur() {
   const { id } = useParams();
@@ -103,7 +112,7 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
 
     // Les pages sont prêtes : largeur de page, puis aller à la bonne page.
     eventBus.on("pagesinit", () => {
-      vue.currentScaleValue = "page-width";
+      zoomParDefaut(vue);
       vue.currentPageNumber = Math.min(pageDepart, vue.pagesCount) || 1;
       if (termeDemande) chercher(termeDemande);
     });
@@ -321,7 +330,15 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
           <button type="button" className="btn btn-icone btn-fantome" aria-label="Zoom arrière" onClick={() => visionneuse.current?.decreaseScale()}>
             <Icone nom="moins" />
           </button>
-          <span className={styles.zoom} aria-live="polite">{Math.round(echelle * 100)} %</span>
+          <button
+            type="button"
+            className={`btn btn-fantome ${styles.zoom}`}
+            title="Revenir à 100 %"
+            aria-label={`Zoom ${Math.round(echelle * 100)} %, revenir à 100 %`}
+            onClick={() => visionneuse.current && zoomParDefaut(visionneuse.current)}
+          >
+            {Math.round(echelle * 100)} %
+          </button>
           <button type="button" className="btn btn-icone btn-fantome" aria-label="Zoom avant" onClick={() => visionneuse.current?.increaseScale()}>
             <Icone nom="plus" />
           </button>

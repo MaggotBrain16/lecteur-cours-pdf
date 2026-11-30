@@ -73,13 +73,13 @@ export function PageCours() {
               await definirOrdre("sous_module", ids);
               await recharger();
             }}
-            rendu={(id) => <Section sm={cours.sousModules.find((s) => s.id === id)!} />}
+            rendu={(id) => <Section sm={cours.sousModules.find((s) => s.id === id)!} ouvert={hash === `#sm-${id}`} />}
           />
           {/* « Non classé » : toujours en dernier, non déplaçable. */}
           {cours.sousModules
             .filter((s) => s.nonClasse)
             .map((sm) => (
-              <Section key={sm.id} sm={sm} />
+              <Section key={sm.id} sm={sm} ouvert={hash === `#sm-${sm.id}`} />
             ))}
         </div>
       </main>
@@ -88,11 +88,15 @@ export function PageCours() {
 }
 
 /** Un sous-module dépliable et ses chapitres (réordonnables). */
-function Section({ sm }: { sm: SousModule }) {
+/**
+ * `ouvert` : vrai quand on arrive par un lien vers ce sous-module. Sinon la section est repliée ;
+ * l'utilisateur la déplie / replie ensuite librement (React ne modifie l'attribut que si `ouvert` change).
+ */
+function Section({ sm, ouvert }: { sm: SousModule; ouvert: boolean }) {
   const { recharger } = useBibliotheque();
   return (
     // <details> : dépliable nativement, au clavier compris (Entrée / Espace sur le titre).
-    <details id={`sm-${sm.id}`} open className={`carte ${styles.sousModule}`}>
+    <details id={`sm-${sm.id}`} open={ouvert} className={`carte ${styles.sousModule}`}>
       <summary className={styles.resume}>
         {!sm.nonClasse && <Poignee libelle={sm.libelle} />}
         <span className={styles.chevron}>

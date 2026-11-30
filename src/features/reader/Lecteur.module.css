@@ -1,4 +1,5 @@
 .lecteur {
+  animation: apparaitre var(--moyen) var(--courbe) both;
   height: 100vh;
   display: flex;
   flex-direction: column;
@@ -117,6 +118,7 @@
 }
 
 .recherche {
+  animation: apparaitre var(--rapide) var(--courbe) both;
   position: absolute;
   top: 16px;
   right: 24px;
@@ -168,6 +170,13 @@
   background: var(--surface);
   border: 1px solid var(--trait);
   box-shadow: var(--ombre);
+  animation: monter 0.35s 0.1s var(--courbe) both;
+}
+@keyframes monter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
 }
 .outils :global(.btn) {
   height: 38px;
@@ -179,7 +188,8 @@
   margin: 0 4px;
 }
 .zoom {
-  min-width: 52px;
+  padding: 0 8px !important;
+  min-width: 64px;
   text-align: center;
   font-weight: 700;
 }

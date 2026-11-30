@@ -1,26 +1,18 @@
 // Arbre de navigation de la barre latérale : Accueil, Favoris, puis Cours ▸ Sous-modules.
 // Accessibilité : chaque cours a un bouton de dépliage (aria-expanded) et un lien ; tout se parcourt avec Tab.
-import { useEffect, useState } from "react";
-import { NavLink, useLocation } from "react-router";
+import { useState } from "react";
+import { NavLink } from "react-router";
 import { useBibliotheque } from "../../app/BibliothequeContext";
 import { Icone } from "../../shared/ui";
-import { situerChapitre, tousLesChapitres } from "./arbre";
+import { tousLesChapitres } from "./arbre";
 import styles from "./ArbreLateral.module.css";
 
 export function ArbreLateral() {
   const { arbre } = useBibliotheque();
-  const { pathname } = useLocation();
   const [deplies, setDeplies] = useState<Set<number>>(new Set());
   const aRevoir = tousLesChapitres(arbre).filter((c) => c.statut === "a_revoir").length;
 
-  // Le cours affiché (écran du cours ou d'un de ses chapitres) est toujours déplié.
-  useEffect(() => {
-    const [, type, id] = pathname.split("/");
-    const coursId =
-      type === "cours" ? Number(id) : type === "chapitre" ? situerChapitre(arbre, Number(id))?.cours.id : undefined;
-    if (coursId !== undefined) setDeplies((d) => new Set(d).add(coursId));
-  }, [pathname, arbre]);
-
+  // Tout est replié par défaut (une longue liste noierait la navigation) : on déplie à la demande.
   const basculer = (id: number) =>
     setDeplies((d) => {
       const copie = new Set(d);

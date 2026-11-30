@@ -56,6 +56,17 @@
 
 .sousListe {
   padding-left: 38px !important;
+  animation: deplier var(--moyen) var(--courbe);
+}
+@keyframes deplier {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.lien,
+.deplier {
+  transition: background-color var(--rapide) ease;
 }
 
 .pastille {
