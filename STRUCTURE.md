@@ -36,6 +36,7 @@ MY_COURSES/
 │   │   │   ├── ListeChapitres.tsx Liste Favoris / À revoir
 │   │   │   ├── ArbreLateral.tsx  Arbre de navigation de la barre latérale
 │   │   │   └── Bienvenue.tsx     Premier lancement / dossier introuvable
+│   │   ├── importer/Import.tsx   Import : bouton ou glisser-déposer → choix cours / sous-module → copie (Rust)
 │   │   ├── reader/               Lecteur PDF
 │   │   │   ├── Lecteur.tsx       Visionneuse pdf.js, zoom, aller à la page, statut / favori, chapitres voisins, dernière page
 │   │   │   ├── BarreRecherche.tsx Recherche dans le chapitre (Ctrl+F)
@@ -63,6 +64,7 @@ MY_COURSES/
     ├── migrations/001_schema.sql Schéma SQLite initial (tables + FTS5), joué au premier lancement
     └── src/
         ├── main.rs               Lance l'application (ne contient que l'appel à lib.rs)
-        ├── lib.rs                Enregistre les plugins et les commandes Tauri (scan_root, allow_root)
+        ├── lib.rs                Enregistre les plugins et les commandes Tauri (scan_root, import_pdfs, allow_root)
+        ├── import.rs             Copie des PDF importés : noms vérifiés, jamais d'écrasement (+ tests)
         └── scan.rs               Parcours du dossier racine + empreintes BLAKE3 (+ tests unitaires)
 ```

@@ -38,6 +38,8 @@ export interface Chapitre {
 export interface SousModule {
   id: number;
   coursId: number;
+  /** Nom réel du dossier ('' = Non classé), utile pour l'import. */
+  nomDossier: string;
   libelle: string;
   /** PDF posé directement dans le cours (pas de dossier de sous-module). */
   nonClasse: boolean;
@@ -47,6 +49,8 @@ export interface SousModule {
 
 export interface Cours {
   id: number;
+  /** Nom réel du dossier ('' = Non classé), utile pour l'import. */
+  nomDossier: string;
   libelle: string;
   couleur: string;
   /** PDF posés directement à la racine. */
@@ -101,6 +105,7 @@ export function construireArbre(lignes: LigneBibliotheque[]): Cours[] {
           return {
             id,
             coursId,
+            nomDossier: sm.nom,
             libelle: analyserNom(sm.nom).libelle,
             nonClasse: sm.nom === "",
             chapitres,
@@ -109,6 +114,7 @@ export function construireArbre(lignes: LigneBibliotheque[]): Cours[] {
         });
       return {
         id: coursId,
+        nomDossier: co.nom,
         libelle: analyserNom(co.nom).libelle,
         couleur: co.couleur,
         nonClasse: co.nom === "",

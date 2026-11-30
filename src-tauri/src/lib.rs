@@ -1,8 +1,10 @@
 // Point d'entrée de la partie Rust : on y enregistre les plugins et les commandes Tauri.
 // Les commandes sont de fines enveloppes : la logique est dans les modules (scan…), testables seuls.
 
+mod import;
 mod scan;
 
+use import::ImportResultat;
 use scan::{FichierConnu, ScanResultat};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -29,6 +31,18 @@ async fn scan_root(app: AppHandle, racine: String, connus: Vec<FichierConnu>) ->
     .await
     .map_err(|e| e.to_string())? // le fil de calcul a planté
     .map_err(|e| format!("Dossier illisible : {e}")) // la racine est absente ou interdite
+}
+
+/// Copie des PDF dans <racine>/<cours>/<sous-module> (jamais d'écrasement). La surveillance du dossier
+/// détecte ensuite les nouveaux fichiers et met la bibliothèque à jour.
+#[tauri::command]
+async fn import_pdfs(racine: String, cours: String, sous_module: String, sources: Vec<String>) -> Result<ImportResultat, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let sources: Vec<PathBuf> = sources.into_iter().map(PathBuf::from).collect();
+        import::importer(&PathBuf::from(racine), &cours, &sous_module, &sources)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Autorise le front à lire (et surveiller) le dossier racine via le plugin fs.
@@ -64,7 +78,7 @@ pub fn run() {
                 .add_migrations(BASE, migrations())
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![scan_root, allow_root])
+        .invoke_handler(tauri::generate_handler![scan_root, import_pdfs, allow_root])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de l'application Tauri");
 }
