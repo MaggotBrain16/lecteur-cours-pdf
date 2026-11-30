@@ -167,7 +167,7 @@ a.carte:hover, .carte:has(> a:hover), .carte:has(h3 a:hover) {
    barre latérale — reste immobile ; seul le contenu qui change se fond dans le nouveau. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 0.2s;
+  animation-duration: 0.14s;
   animation-timing-function: ease-out;
 }
 
