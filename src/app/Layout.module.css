@@ -1,0 +1,90 @@
+/* Squelette : barre latérale à gauche, contenu à droite. */
+.app {
+  display: flex;
+  min-height: 100%;
+}
+
+.laterale {
+  flex: 0 0 248px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 18px 12px;
+  background: var(--surface);
+  border-right: 1px solid var(--trait);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+/* Petit écran : la barre latérale passe par-dessus le contenu. */
+.tiroir {
+  position: fixed;
+  left: 0;
+  z-index: 20;
+  box-shadow: var(--ombre);
+}
+.voile {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: rgba(27, 42, 74, 0.35);
+}
+
+.logo {
+  align-self: flex-start;
+  margin-left: 8px;
+  font-family: "Bricolage Grotesque Variable", sans-serif;
+  font-weight: 800;
+  font-size: 21px;
+  letter-spacing: -0.03em;
+}
+
+.contenu {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.barreHaut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 32px;
+}
+
+.fil ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fil li {
+  display: flex;
+  gap: 8px;
+}
+.fil [aria-current] {
+  font-weight: 700;
+}
+
+.espace {
+  flex-grow: 1;
+}
+
+.statut {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .barreHaut {
+    padding: 12px 16px;
+  }
+}

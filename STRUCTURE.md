@@ -12,13 +12,30 @@ MY_COURSES/
 ├── tsconfig*.json                Configuration TypeScript
 ├── vite.config.ts                Configuration du serveur de dev / build front
 ├── src/                          Front React + TypeScript
-│   ├── main.tsx                  Monte React dans la page
-│   ├── App.tsx                   Composant racine
+│   ├── main.tsx                  Monte React dans la page (routeur, polices embarquées, thème)
+│   ├── App.tsx                   Choix de l'écran (bienvenue / introuvable / app) et routes
+│   ├── app/                      Ossature de l'interface
+│   │   ├── BibliothequeContext.tsx  État global : dossier, arbre, synchro, thème
+│   │   ├── Layout.tsx / .module.css Barre latérale (tiroir sous 900 px) + barre du haut avec fil d'Ariane
+│   │   ├── theme.css             Couleurs (clair / sombre) et briques communes (.btn, .chip, .piste, .mk…)
+│   │   └── theme.ts              Thème clair / sombre / système, mémorisé
 │   ├── db/                       Accès à la base (tout le SQL de l'app est ici)
 │   │   ├── client.ts             Connexion unique à SQLite (plugin-sql) + helper `parLots` (requêtes groupées)
+│   │   ├── bibliotheque.ts       Lecture de toute la bibliothèque en une requête
 │   │   ├── chapitres.ts          Lecture des chapitres et application d'une réconciliation (cours, sous-modules, chapitres)
+│   │   ├── cours.ts              Couleur d'un cours
+│   │   ├── progression.ts        Statut, dernière page, dernière ouverture, favoris
 │   │   └── parametres.ts         Réglages clé / valeur (racine, thème)
 │   ├── features/                 Une fonctionnalité = un dossier
+│   │   ├── library/              Bibliothèque
+│   │   │   ├── arbre.ts          Lignes de la base → arbre trié + progression, voisins, récents (pur, testé)
+│   │   │   ├── Accueil.tsx       Reprendre la lecture, cours, favoris, signalement « Non classé »
+│   │   │   ├── PageCours.tsx     Sous-modules dépliables, chapitres, statut, favori
+│   │   │   ├── ListeChapitres.tsx Liste Favoris / À revoir
+│   │   │   ├── ArbreLateral.tsx  Arbre de navigation de la barre latérale
+│   │   │   └── Bienvenue.tsx     Premier lancement / dossier introuvable
+│   │   ├── reader/Lecteur.tsx    Lecteur PDF
+│   │   ├── settings/Reglages.tsx Dossier, thème, couleur des cours
 │   │   └── sync/                 Synchronisation dossier ↔ base
 │   │       ├── types.ts          Types échangés avec la commande Rust scan_root
 │   │       ├── reconciliation.ts Compare base et disque → changements (fonction pure, testée)
@@ -26,6 +43,7 @@ MY_COURSES/
 │   └── shared/                   Code commun sans dépendance à l'interface (chaque module a son *.test.ts)
 │       ├── nommage.ts            Libellés affichés (préfixe « Module 03 - » masqué) et ordre de tri
 │       ├── couleurs.ts           Palette pastel des cours
+│       ├── ui.tsx                Petits composants : Icone, Piste, ChipStatut, Surligne, Miniature
 │       └── fileUnique.ts         Exécute une tâche sans chevauchement, regroupe les demandes en rafale
 └── src-tauri/                    Back Rust (Tauri v2)
     ├── Cargo.toml                Dépendances Rust (tauri, plugins sql / fs / dialog, blake3 ; tempfile pour les tests)

@@ -1,50 +1,39 @@
-// Composant racine. Écran provisoire : choix du dossier + état de la synchro.
-// Il sera remplacé par la vraie bibliothèque (branche feat/bibliotheque).
-import { useEffect, useState } from "react";
-import { open } from "@tauri-apps/plugin-dialog";
-import { db } from "./db/client";
-import { ecrireParametre, lireParametre } from "./db/parametres";
-import { demarrerSynchro, type EvenementSync } from "./features/sync/synchro";
+// Composant racine : choisit l'écran selon l'état de l'app, puis les routes.
+import { Route, Routes } from "react-router";
+import { BibliothequeProvider, useBibliotheque } from "./app/BibliothequeContext";
+import { Layout } from "./app/Layout";
+import { Accueil } from "./features/library/Accueil";
+import { Bienvenue } from "./features/library/Bienvenue";
+import { PageListe } from "./features/library/ListeChapitres";
+import { PageCours } from "./features/library/PageCours";
+import { Lecteur } from "./features/reader/Lecteur";
+import { Reglages } from "./features/settings/Reglages";
 
 export default function App() {
-  const [racine, setRacine] = useState<string | null>(null);
-  const [etat, setEtat] = useState("Chargement…");
+  return (
+    <BibliothequeProvider>
+      <Ecrans />
+    </BibliothequeProvider>
+  );
+}
 
-  // Au démarrage : relire le dossier enregistré.
-  useEffect(() => {
-    lireParametre("racine").then((r) => (r ? setRacine(r) : setEtat("Aucun dossier choisi")));
-  }, []);
-
-  // Dès qu'on connaît le dossier : synchroniser puis surveiller. Le `return` arrête la surveillance.
-  useEffect(() => {
-    if (!racine) return;
-    let arreter: (() => void) | undefined;
-    const surEvenement = async (e: EvenementSync) => {
-      if (e.type === "erreur") return setEtat(`Erreur : ${e.message}`);
-      const [n] = await (await db()).select<{ n: number }[]>("SELECT COUNT(*) AS n FROM chapitre");
-      setEtat(`${n.n} chapitres${e.fichiersIllisibles.length ? `, ${e.fichiersIllisibles.length} illisibles` : ""}`);
-    };
-    demarrerSynchro(racine, surEvenement)
-      .then((stop) => (arreter = stop))
-      .catch((e) => setEtat(`Dossier introuvable : ${e}`));
-    return () => arreter?.();
-  }, [racine]);
-
-  async function choisirDossier() {
-    const choix = await open({ directory: true, title: "Choisis ton dossier de cours" });
-    if (typeof choix !== "string") return; // annulé
-    await ecrireParametre("racine", choix);
-    setRacine(choix);
-  }
+function Ecrans() {
+  const { etat, arbre } = useBibliotheque();
+  if (etat === "sans-dossier") return <Bienvenue />;
+  if (etat === "introuvable") return <Bienvenue introuvable />;
+  // Pendant le premier scan, on attend d'avoir quelque chose à montrer.
+  if (etat === "chargement" && arbre.length === 0) return <p role="status" style={{ padding: 32 }}>Chargement de ta bibliothèque…</p>;
 
   return (
-    <main>
-      <h1>Révisions</h1>
-      <p>{racine ?? "—"}</p>
-      <p role="status">{etat}</p>
-      <button type="button" onClick={choisirDossier}>
-        Choisir mon dossier de cours
-      </button>
-    </main>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Accueil />} />
+        <Route path="cours/:id" element={<PageCours />} />
+        <Route path="liste/:type" element={<PageListe />} />
+        <Route path="reglages" element={<Reglages />} />
+      </Route>
+      {/* Le lecteur occupe toute la fenêtre : pas de barre latérale. */}
+      <Route path="chapitre/:id" element={<Lecteur />} />
+    </Routes>
   );
 }

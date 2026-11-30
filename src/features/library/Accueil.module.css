@@ -1,0 +1,157 @@
+.page {
+  padding: 8px 32px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  max-width: 1080px;
+  width: 100%;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bonjour {
+  font-size: 38px;
+  font-weight: 800;
+}
+.sousTitre {
+  margin: 6px 0 0;
+  font-size: 17px;
+}
+.h2 {
+  font-size: 24px;
+}
+
+/* --- Reprise --- */
+.reprise {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 28px;
+  padding: 24px;
+  border-radius: 20px;
+}
+.repriseVisuel {
+  width: 132px;
+  height: 176px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+}
+.repriseTexte {
+  flex: 1 1 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.repriseTitre {
+  font-size: 30px;
+}
+
+.recents {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+.recent {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--trait);
+  background: var(--surface);
+}
+.recentTexte {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex-grow: 1;
+}
+.coupe {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- Bandeau Non classé --- */
+.bandeau {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--orange);
+}
+.bandeau svg {
+  color: var(--orange);
+  flex: none;
+}
+
+/* --- Cours --- */
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 18px;
+}
+.carteCours {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+}
+.nomCours {
+  font-size: 26px;
+}
+.ligneProgression {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+}
+.ligneProgression > :first-child {
+  flex-grow: 1;
+}
+.ligneProgression strong {
+  white-space: nowrap;
+}
+
+/* --- Listes --- */
+.liste {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+}
+.ligneListe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.ligneListe:hover {
+  background: var(--creux);
+}
+.cheminListe {
+  font-size: 13px;
+  flex-grow: 1;
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 8px 16px 32px;
+  }
+  .bonjour {
+    font-size: 30px;
+  }
+}
