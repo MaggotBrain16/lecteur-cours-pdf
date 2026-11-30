@@ -87,7 +87,7 @@ struct FichierScanne {
     chemin_relatif: String,      // "SQL/Module 03 - DDL/Les index.pdf"
     cours: Option<String>,       // None → PDF à la racine
     sous_module: Option<String>, // None → PDF directement dans le cours
-    nom_fichier: String,         // "Les index.pdf"
+    titre: String,               // "Les index" (ou "TP / exo" au niveau 3+)
     taille: u64, mtime: i64, empreinte: String,
 }
 
