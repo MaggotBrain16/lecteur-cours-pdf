@@ -5,11 +5,13 @@ import { useBibliotheque } from "../../app/BibliothequeContext";
 import { Icone, Miniature, Piste, Surligne } from "../../shared/ui";
 import { ListeChapitres } from "./ListeChapitres";
 import { ouvrirImport } from "../importer/Import";
-import { chapitresRecents, cheminLisible, tousLesChapitres, type Chapitre } from "./arbre";
+import { definirOrdre } from "../../db/cours";
+import { ListeTriable, Poignee } from "../../shared/Triable";
+import { chapitresRecents, cheminLisible, tousLesChapitres, type Chapitre, type Cours } from "./arbre";
 import styles from "./Accueil.module.css";
 
 export function Accueil() {
-  const { arbre, racine, miniature } = useBibliotheque();
+  const { arbre, racine, miniature, recharger } = useBibliotheque();
   const chapitres = tousLesChapitres(arbre);
   const [enCours, ...autresRecents] = chapitresRecents(arbre, 3);
   const aRevoir = chapitres.filter((c) => c.statut === "a_revoir").length;
@@ -80,24 +82,21 @@ export function Accueil() {
             </p>
           ) : (
             <div className={styles.grille}>
-              {arbre.map((cours) => (
-                <article key={cours.id} className={`carte ${styles.carteCours}`}>
-                  <h3 className={styles.nomCours}>
-                    <Link to={`/cours/${cours.id}`}>
-                      <Surligne couleur={cours.couleur}>{cours.libelle}</Surligne>
-                    </Link>
-                  </h3>
-                  <span className="gris">
-                    {cours.nonClasse
-                      ? `${cours.progression.total} chapitre${cours.progression.total > 1 ? "s" : ""}`
-                      : `${cours.sousModules.length} sous-module${cours.sousModules.length > 1 ? "s" : ""}, ${cours.progression.total} chapitre${cours.progression.total > 1 ? "s" : ""}`}
-                  </span>
-                  <div className={styles.ligneProgression}>
-                    <Piste pourcentage={cours.progression.pourcentage} libelle={`Progression ${cours.libelle}`} />
-                    <strong>{cours.progression.pourcentage} %</strong>
-                  </div>
-                </article>
-              ))}
+              <ListeTriable
+                grille
+                ids={arbre.filter((c) => !c.nonClasse).map((c) => c.id)}
+                nom={(id) => arbre.find((c) => c.id === id)?.libelle ?? ""}
+                onReordonner={async (ids) => {
+                  await definirOrdre("cours", ids);
+                  await recharger();
+                }}
+                rendu={(id) => <CarteCours cours={arbre.find((c) => c.id === id)!} />}
+              />
+              {arbre
+                .filter((c) => c.nonClasse)
+                .map((c) => (
+                  <CarteCours key={c.id} cours={c} />
+                ))}
             </div>
           )}
         </section>
@@ -117,6 +116,33 @@ export function Accueil() {
   function couleurDe(c: Chapitre) {
     return arbre.find((co) => co.id === c.coursId)?.couleur ?? "var(--creux)";
   }
+}
+
+/** Carte d'un cours : nom surligné de sa couleur, compte, progression. */
+function CarteCours({ cours }: { cours: Cours }) {
+  const { total, pourcentage } = cours.progression;
+  const nbSm = cours.sousModules.length;
+  return (
+    <article className={`carte ${styles.carteCours}`}>
+      <div className={styles.enteteCarte}>
+        <h3 className={styles.nomCours}>
+          <Link to={`/cours/${cours.id}`}>
+            <Surligne couleur={cours.couleur}>{cours.libelle}</Surligne>
+          </Link>
+        </h3>
+        {/* « Non classé » reste toujours à la fin : pas de poignée. */}
+        {!cours.nonClasse && <Poignee libelle={cours.libelle} />}
+      </div>
+      <span className="gris">
+        {cours.nonClasse ? "" : `${nbSm} sous-module${nbSm > 1 ? "s" : ""}, `}
+        {total} chapitre{total > 1 ? "s" : ""}
+      </span>
+      <div className={styles.ligneProgression}>
+        <Piste pourcentage={pourcentage} libelle={`Progression ${cours.libelle}`} />
+        <strong>{pourcentage} %</strong>
+      </div>
+    </article>
+  );
 }
 
 /** Grande carte « Continuer là où tu t'es arrêté ». */

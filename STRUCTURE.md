@@ -23,7 +23,7 @@ MY_COURSES/
 │   │   ├── client.ts             Connexion unique à SQLite (plugin-sql) + helper `parLots` (requêtes groupées)
 │   │   ├── bibliotheque.ts       Lecture de toute la bibliothèque en une requête
 │   │   ├── chapitres.ts          Lecture des chapitres et application d'une réconciliation (cours, sous-modules, chapitres)
-│   │   ├── cours.ts              Couleur d'un cours
+│   │   ├── cours.ts              Couleur d'un cours, ordre manuel (cours, sous-modules, chapitres)
 │   │   ├── progression.ts        Statut, dernière page, dernière ouverture, favoris
 │   │   ├── recherche.ts          Recherche FTS5 (snippet, classement bm25, filtre par cours)
 │   │   ├── texte.ts              Texte FTS5 : file d'indexation, enregistrement, ré-indexation
@@ -55,6 +55,7 @@ MY_COURSES/
 │       ├── nommage.ts            Libellés affichés (préfixe « Module 03 - » masqué) et ordre de tri
 │       ├── couleurs.ts           Palette pastel des cours
 │       ├── ui.tsx                Petits composants : Icone, Piste, ChipStatut, Surligne, Miniature
+│       ├── Triable.tsx           Liste réordonnable (dnd-kit) : souris + clavier, annonces lecteur d'écran
 │       ├── pdf.ts                Préparation de pdf.js (worker local, globalThis.pdfjsLib)
 │       └── fileUnique.ts         Exécute une tâche sans chevauchement, regroupe les demandes en rafale
 └── src-tauri/                    Back Rust (Tauri v2)
