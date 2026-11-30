@@ -1,0 +1,5 @@
+# Fins de ligne normalisées en LF dans le dépôt (Git les adapte à Windows au checkout).
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
