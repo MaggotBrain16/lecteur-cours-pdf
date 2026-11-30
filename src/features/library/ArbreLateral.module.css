@@ -1,0 +1,91 @@
+.arbre {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex-grow: 1;
+}
+.arbre ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lien {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  min-height: 36px;
+  flex-grow: 1;
+  min-width: 0;
+}
+.lien:hover {
+  background: var(--creux);
+}
+.actif {
+  background: var(--creux);
+  font-weight: 700;
+}
+
+.titreSection {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0 10px 6px;
+}
+
+.ligneCours {
+  display: flex;
+  align-items: center;
+}
+.deplier {
+  flex: none;
+  width: 28px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+.deplier:hover {
+  background: var(--creux);
+}
+
+.sousListe {
+  padding-left: 38px !important;
+}
+
+.pastille {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 3px 5px 3px 5px;
+}
+
+/* Texte long : coupé avec « … » plutôt que de casser la mise en page. */
+.texte {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compteur {
+  margin-left: auto;
+  font-size: 12px;
+  padding: 0 8px;
+}
+
+.aRanger {
+  margin-left: auto;
+  display: flex;
+  color: var(--orange);
+  flex: none;
+}
+
+.bas {
+  border-top: 1px solid var(--trait);
+  padding-top: 12px !important;
+}

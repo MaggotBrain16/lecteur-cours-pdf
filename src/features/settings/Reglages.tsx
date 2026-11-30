@@ -1,0 +1,108 @@
+// Réglages : dossier des cours, apparence (thème, couleur de chaque cours).
+// La section « Recherche dans le texte » (ré-indexer) arrive avec la branche indexation.
+import { BarreHaut } from "../../app/Layout";
+import { useBibliotheque } from "../../app/BibliothequeContext";
+import type { Theme } from "../../app/theme";
+import { definirCouleurCours } from "../../db/cours";
+import { COULEURS_COURS } from "../../shared/couleurs";
+import { Icone } from "../../shared/ui";
+import { tousLesChapitres } from "../library/arbre";
+import styles from "./Reglages.module.css";
+
+const THEMES: { valeur: Theme; libelle: string }[] = [
+  { valeur: "clair", libelle: "Clair" },
+  { valeur: "sombre", libelle: "Sombre" },
+  { valeur: "systeme", libelle: "Comme Windows" },
+];
+
+export function Reglages() {
+  const { racine, arbre, choisirDossier, theme, changerTheme, recharger } = useBibliotheque();
+  const nbPdf = tousLesChapitres(arbre).length;
+
+  async function changerCouleur(coursId: number, hex: string) {
+    await definirCouleurCours(coursId, hex);
+    await recharger();
+  }
+
+  return (
+    <>
+      <BarreHaut fil={[{ libelle: "Accueil", vers: "/" }, { libelle: "Réglages" }]} />
+      <main className={styles.page}>
+        <h1 className={styles.titre}>Réglages</h1>
+
+        <section className={`carte ${styles.bloc}`} aria-labelledby="r-dossier">
+          <div>
+            <h2 id="r-dossier">Dossier des cours</h2>
+            <p className="gris">
+              L'app lit ce dossier et se met à jour dès que tu y ajoutes, renommes ou supprimes un fichier. Elle ne
+              modifie jamais tes PDF.
+            </p>
+          </div>
+          <div className={styles.dossier}>
+            <Icone nom="dossier" taille={22} />
+            <div className={styles.dossierTexte}>
+              <strong>{racine}</strong>
+              <span className="gris">Surveillance active, {nbPdf} PDF trouvés</span>
+            </div>
+            <button type="button" className="btn" onClick={choisirDossier}>
+              Changer de dossier
+            </button>
+          </div>
+        </section>
+
+        <section className={`carte ${styles.bloc}`} aria-labelledby="r-apparence">
+          <h2 id="r-apparence">Apparence</h2>
+          <fieldset className={styles.groupe}>
+            <legend>Thème</legend>
+            <div className={styles.themes}>
+              {THEMES.map((t) => (
+                <label key={t.valeur} className={styles.option}>
+                  <span className={styles.apercu} data-apercu={t.valeur} aria-hidden="true" />
+                  <span className={styles.radio}>
+                    <input
+                      type="radio"
+                      name="theme"
+                      value={t.valeur}
+                      checked={theme === t.valeur}
+                      onChange={() => changerTheme(t.valeur)}
+                    />
+                    {t.libelle}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          {arbre.some((c) => !c.nonClasse) && (
+            <div className={styles.separe}>
+            <fieldset className={styles.groupe}>
+              <legend>Couleur des cours</legend>
+              {arbre
+                .filter((c) => !c.nonClasse)
+                .map((cours) => (
+                  <div key={cours.id} className={styles.ligneCouleur}>
+                    <span className={styles.nomCours}>{cours.libelle}</span>
+                    <div role="radiogroup" aria-label={`Couleur de ${cours.libelle}`} className={styles.nuancier}>
+                      {COULEURS_COURS.map((c) => (
+                        <button
+                          key={c.hex}
+                          type="button"
+                          role="radio"
+                          aria-checked={cours.couleur === c.hex}
+                          aria-label={c.nom}
+                          className={styles.pastille}
+                          style={{ background: c.hex }}
+                          onClick={() => changerCouleur(cours.id, c.hex)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+            </fieldset>
+            </div>
+          )}
+        </section>
+      </main>
+    </>
+  );
+}

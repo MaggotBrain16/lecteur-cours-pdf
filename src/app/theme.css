@@ -1,0 +1,144 @@
+/* ==========================================================================
+   Thème global « surligneurs pastel » (voir maquettes).
+   - Les couleurs sont des variables CSS : le thème sombre ne fait que les redéfinir.
+   - Les petites briques réutilisées partout (.btn, .chip, .piste…) sont ici ;
+     la mise en page propre à chaque écran est dans son fichier *.module.css.
+   ========================================================================== */
+
+:root {
+  --papier: #f7f8fb;       /* fond de l'app */
+  --surface: #ffffff;      /* cartes, barre latérale */
+  --creux: #eef1f6;        /* fonds en retrait (pistes de progression, survols) */
+  --trait: #e1e6ef;        /* bordures */
+  --encre: #1b2a4a;        /* texte principal */
+  --gris: #55617e;         /* texte secondaire (contraste AA) */
+  --rose: #ffb8d0;         /* « fait » : chapitres lus, progression */
+  --jaune: #fbe38e;        /* « trouvé » : uniquement les résultats de recherche */
+  --orange: #ffc4a3;       /* « à revoir » */
+  --sur-orange: #6b2e0b;   /* texte sur fond orange */
+  --etoile: #e0a100;
+  --focus: #3557d6;
+  --feuille: #ffffff;      /* pages PDF / miniatures */
+  --bureau: #e7eaf1;       /* fond derrière les pages du lecteur */
+  --ombre: 0 1px 0 rgba(27, 42, 74, 0.04), 0 10px 28px -14px rgba(27, 42, 74, 0.22);
+  --encre-fixe: #1b2a4a;   /* texte posé sur un surligneur : toujours foncé, dans les deux thèmes */
+  color-scheme: light;
+}
+
+[data-theme="sombre"] {
+  --papier: #12182a;
+  --surface: #1a2238;
+  --creux: #232c46;
+  --trait: #2e3858;
+  --encre: #e8ecf5;
+  --gris: #a8b2ca;
+  --rose: #f5a8c4;
+  --jaune: #f0d877;
+  --orange: #f4b08a;
+  --sur-orange: #2a1200;
+  --etoile: #ffcb45;
+  --focus: #9db4ff;
+  --feuille: #f1f2f6;
+  --bureau: #0c1120;
+  --ombre: 0 10px 28px -14px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--encre);
+  background: var(--papier);
+}
+
+h1, h2, h3 {
+  font-family: "Bricolage Grotesque Variable", sans-serif;
+  margin: 0;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; }
+
+/* Focus visible au clavier uniquement (pas au clic souris). */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.gris { color: var(--gris); }
+
+/* Texte réservé aux lecteurs d'écran. */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* --- Surligneur : fond aux bords irréguliers, comme un coup de feutre. --- */
+.mk {
+  color: var(--encre-fixe);
+  border-radius: 4px 10px 6px 12px / 8px 5px 10px 6px;
+  padding: 0 0.3em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* --- Boutons --- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 16px; border-radius: 12px;
+  border: 1px solid var(--trait); background: var(--surface);
+  font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.btn:hover { background: var(--creux); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn-encre { background: var(--encre); border-color: transparent; color: var(--papier); }
+.btn-encre:hover { background: var(--encre); opacity: 0.9; }
+.btn-rose { background: var(--rose); border-color: transparent; color: var(--encre-fixe); }
+.btn-rose:hover { background: var(--rose); filter: brightness(0.97); }
+.btn-icone { width: 40px; padding: 0; }
+.btn-fantome { background: transparent; border-color: transparent; }
+
+/* --- Pastille de statut --- */
+.chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 13px; font-weight: 700; padding: 2px 10px; white-space: nowrap;
+  border-radius: 4px 10px 6px 12px / 8px 5px 10px 6px;
+}
+.chip-lu { background: var(--rose); color: var(--encre-fixe); }
+.chip-a_revoir { background: var(--orange); color: var(--sur-orange); }
+.chip-non_lu { color: var(--gris); box-shadow: inset 0 0 0 1.5px var(--trait); }
+
+/* --- Piste de progression --- */
+.piste { height: 10px; border-radius: 999px; background: var(--creux); overflow: hidden; }
+.piste > span {
+  display: block; height: 100%; background: var(--rose);
+  border-radius: 3px 9px 4px 10px;
+  box-shadow: inset 0 0 0 1px rgba(27, 42, 74, 0.12);
+  transition: width 0.3s ease;
+}
+
+/* --- Touche clavier --- */
+.kbd {
+  font-size: 12px; border: 1px solid var(--trait); border-bottom-width: 2px;
+  border-radius: 6px; padding: 0 6px; color: var(--gris); background: var(--surface);
+}
+
+/* --- Carte --- */
+.carte {
+  background: var(--surface); border: 1px solid var(--trait);
+  border-radius: 18px; box-shadow: var(--ombre);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
