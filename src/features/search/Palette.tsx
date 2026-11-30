@@ -177,7 +177,7 @@ export function Palette() {
         {passages.map((l, i) => rendreLigne(l, titres.length + i))}
         {saisie.trim() && toutes.length === 0 && (
           <li role="presentation" className={`gris ${styles.vide}`}>
-            Aucun résultat pour « {saisie.trim()} ». Les PDF scannés (images) ne contiennent pas de texte cherchable.
+            Aucun résultat pour « {saisie.trim()} ». Les images et PDF scannés ne contiennent pas de texte cherchable : cherche par leur titre.
           </li>
         )}
       </ul>

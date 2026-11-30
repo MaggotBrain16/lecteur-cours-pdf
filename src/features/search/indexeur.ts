@@ -4,7 +4,8 @@ import { join } from "@tauri-apps/api/path";
 import { readFile } from "@tauri-apps/plugin-fs";
 import { enregistrerTexte, lireAIndexer } from "../../db/texte";
 import { pdfjsLib } from "../../shared/pdf";
-import { creerMiniature } from "./miniatures";
+import { estImage } from "../reader/communs";
+import { creerMiniature, creerMiniatureImage } from "./miniatures";
 
 /**
  * Rend la main à l'interface entre deux PDF (clics, défilement restent fluides).
@@ -27,6 +28,13 @@ export async function indexerEnAttente(racine: string, progression: (fait: numbe
     progression(i, file.length);
     try {
       const donnees = await readFile(await join(racine, ...cheminRelatif.split("/")));
+      // Image : pas de texte à extraire (pas d'OCR), seulement une miniature ; une image = 1 page.
+      if (estImage(cheminRelatif)) {
+        await creerMiniatureImage(new Blob([donnees]), empreinte).catch(() => {});
+        await enregistrerTexte(empreinte, [], 1);
+        await pause();
+        continue;
+      }
       const chargement = pdfjsLib.getDocument({ data: donnees });
       try {
         const pdf = await chargement.promise;

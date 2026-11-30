@@ -1,22 +1,23 @@
 // Lecteur PDF : pages défilantes (PDFViewer de pdf.js), zoom, aller à une page, recherche Ctrl+F,
 // statut / favori, chapitre précédent / suivant, et mémorisation de la dernière page lue.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { join } from "@tauri-apps/api/path";
 import { readFile } from "@tauri-apps/plugin-fs";
 import "pdfjs-dist/web/pdf_viewer.css";
 import { useBibliotheque } from "../../app/BibliothequeContext";
 import { definirNbPages } from "../../db/chapitres";
 import { ecrireParametre, lireParametre } from "../../db/parametres";
-import { definirFavori, definirStatut, lireDernierePage, noterOuverture, noterPage } from "../../db/progression";
+import { lireDernierePage, noterOuverture, noterPage } from "../../db/progression";
 import { pdfjsLib } from "../../shared/pdf";
 import { Icone } from "../../shared/ui";
-import { LIBELLES_STATUT, situerChapitre, type Statut } from "../library/arbre";
+import { situerChapitre } from "../library/arbre";
 import { BarreRecherche } from "./BarreRecherche";
+import { BoutonVoisin, EnteteLecteur, estImage, type Position } from "./communs";
+import { VueImage } from "./VueImage";
 import { EventBus, PDFFindController, PDFLinkService, PDFViewer } from "./visionneuse";
 import styles from "./Lecteur.module.css";
 
-type Position = NonNullable<ReturnType<typeof situerChapitre>>;
 
 /**
  * Zoom d'ouverture : 100 % (taille réelle). Si la page est plus large que la fenêtre,
@@ -46,6 +47,10 @@ export function Lecteur() {
       </main>
     );
   }
+  // Une image a sa propre vue (pas de pdf.js).
+  if (estImage(position.chapitre.cheminRelatif)) {
+    return <VueImage key={position.chapitre.id} position={position} racine={racine} />;
+  }
   // `key` : changer de chapitre recrée entièrement la vue (nouvelle visionneuse, état remis à zéro).
   return (
     <VueLecteur
@@ -66,9 +71,8 @@ interface Props {
 }
 
 function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
-  const { cours, sousModule, chapitre, precedent, suivant } = position;
+  const { chapitre, precedent, suivant } = position;
   const { recharger } = useBibliotheque();
-  const navigate = useNavigate();
 
   const conteneur = useRef<HTMLDivElement>(null);
   const visionneuse = useRef<PDFViewer | null>(null);
@@ -251,16 +255,6 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
     void ecrireParametre("double_page", actif ? "1" : "0");
   }
 
-  async function changerStatut(statut: Statut) {
-    await definirStatut(chapitre.empreinte, statut);
-    await recharger();
-  }
-
-  async function basculerFavori() {
-    await definirFavori(chapitre.empreinte, !chapitre.favori);
-    await recharger();
-  }
-
   return (
     <div className={styles.lecteur}>
       {/* Fine barre d'avancement dans le chapitre. */}
@@ -268,46 +262,7 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
         <span style={{ width: nbPages && page ? `${(page * 100) / nbPages}%` : 0 }} />
       </div>
 
-      <header className={styles.entete}>
-        <Link to={`/cours/${cours.id}`} className="btn btn-icone btn-fantome" aria-label={`Retour au cours ${cours.libelle}`}>
-          <Icone nom="chevronGauche" taille={20} />
-        </Link>
-        <div className={styles.titres}>
-          <nav aria-label="Fil d'Ariane" className={`gris ${styles.fil}`}>
-            <Link to={`/cours/${cours.id}`}>
-              <span className={styles.pastille} style={{ background: cours.couleur }} />
-              {cours.libelle}
-            </Link>{" "}
-            › <Link to={`/cours/${cours.id}#sm-${sousModule.id}`}>{sousModule.libelle}</Link>
-          </nav>
-          <h1 className={styles.titre}>{chapitre.titre}</h1>
-        </div>
-        <div className={styles.segments} role="radiogroup" aria-label="Statut du chapitre">
-          {(["non_lu", "lu", "a_revoir"] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={chapitre.statut === s}
-              className={chapitre.statut === s ? styles[`actif_${s}`] : undefined}
-              onClick={() => changerStatut(s)}
-            >
-              {s === "lu" && chapitre.statut === "lu" && <Icone nom="coche" taille={16} />}
-              {LIBELLES_STATUT[s]}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          className="btn btn-icone"
-          aria-pressed={chapitre.favori}
-          aria-label={chapitre.favori ? "Retirer des favoris" : "Ajouter aux favoris"}
-          style={{ color: chapitre.favori ? "var(--etoile)" : undefined }}
-          onClick={basculerFavori}
-        >
-          <Icone nom="etoile" taille={20} plein={chapitre.favori} />
-        </button>
-      </header>
+      <EnteteLecteur position={position} />
 
       <div className={styles.bureau}>
         {rechercheOuverte && (
@@ -332,7 +287,7 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
               <br />
               <span className="gris">{erreur}</span>
             </p>
-            <Link to={`/cours/${cours.id}`} className="btn">Retour au cours</Link>
+            <Link to={`/cours/${position.cours.id}`} className="btn">Retour au cours</Link>
           </div>
         )}
 
@@ -342,16 +297,7 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
         </div>
 
         <div className={styles.outils} role="toolbar" aria-label="Navigation et zoom">
-          <button
-            type="button"
-            className="btn btn-fantome"
-            disabled={!precedent}
-            onClick={() => precedent && navigate(`/chapitre/${precedent.id}`)}
-            title={precedent ? `Chapitre précédent : ${precedent.titre}` : "Premier chapitre du sous-module"}
-          >
-            <Icone nom="chevronGauche" />
-            <span className={styles.nomVoisin}>{precedent?.titre ?? "Premier chapitre"}</span>
-          </button>
+          <BoutonVoisin voisin={precedent} sens="precedent" />
           <span className={styles.separateur} />
           <button type="button" className="btn btn-icone btn-fantome" aria-label="Zoom arrière" onClick={() => visionneuse.current?.decreaseScale()}>
             <Icone nom="moins" />
@@ -395,16 +341,7 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
             <span className="gris">sur {nbPages || "…"}</span>
           </form>
           <span className={styles.separateur} />
-          <button
-            type="button"
-            className="btn btn-fantome"
-            disabled={!suivant}
-            onClick={() => suivant && navigate(`/chapitre/${suivant.id}`)}
-            title={suivant ? `Chapitre suivant : ${suivant.titre}` : "Dernier chapitre du sous-module"}
-          >
-            <span className={styles.nomVoisin}>{suivant?.titre ?? "Dernier chapitre"}</span>
-            <Icone nom="chevronDroite" />
-          </button>
+          <BoutonVoisin voisin={suivant} sens="suivant" />
         </div>
       </div>
     </div>

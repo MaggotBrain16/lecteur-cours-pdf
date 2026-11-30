@@ -40,7 +40,9 @@ MY_COURSES/
 │   │   │   └── Bienvenue.tsx     Premier lancement / dossier introuvable
 │   │   ├── importer/Import.tsx   Import : bouton ou glisser-déposer → choix cours / sous-module → copie (Rust)
 │   │   ├── reader/               Lecteur PDF
-│   │   │   ├── Lecteur.tsx       Visionneuse pdf.js, zoom, aller à la page, statut / favori, chapitres voisins, dernière page
+│   │   │   ├── Lecteur.tsx       Aiguillage PDF / image + vue PDF : pdf.js, zoom, deux pages, aller à la page, dernière page
+│   │   │   ├── VueImage.tsx      Vue d'un chapitre image (PNG, JPEG, WebP, GIF, BMP) : zoom, chapitres voisins
+│   │   │   ├── communs.tsx       En-tête (statut, favori), boutons chapitre précédent / suivant, détection image
 │   │   │   ├── BarreRecherche.tsx Recherche dans le chapitre (Ctrl+F)
 │   │   │   └── visionneuse.ts    Import du composant PDFViewer de pdf.js (après la préparation de pdf.js)
 │   │   ├── search/               Recherche plein texte
