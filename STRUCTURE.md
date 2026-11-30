@@ -15,10 +15,11 @@ MY_COURSES/
 │   ├── main.tsx                  Monte React dans la page
 │   └── App.tsx                   Composant racine
 └── src-tauri/                    Back Rust (Tauri v2)
-    ├── Cargo.toml                Dépendances Rust (tauri, plugins sql / fs / dialog)
+    ├── Cargo.toml                Dépendances Rust (tauri, plugins sql / fs / dialog, blake3 ; tempfile pour les tests)
     ├── tauri.conf.json           Fenêtre, CSP (100 % hors ligne), packaging
     ├── capabilities/default.json Permissions accordées au front
     └── src/
         ├── main.rs               Lance l'application (ne contient que l'appel à lib.rs)
-        └── lib.rs                Enregistre les plugins et les commandes Tauri
+        ├── lib.rs                Enregistre les plugins et les commandes Tauri (scan_root, allow_root)
+        └── scan.rs               Parcours du dossier racine + empreintes BLAKE3 (+ tests unitaires)
 ```
