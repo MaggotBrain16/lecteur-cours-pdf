@@ -12,6 +12,15 @@ async function upsert(empreinte: string, colonne: "statut" | "derniere_page" | "
   );
 }
 
+/** Dernière page lue, lue directement en base (l'arbre en mémoire peut avoir un temps de retard). */
+export async function lireDernierePage(empreinte: string): Promise<number> {
+  const lignes = await (await db()).select<{ p: number }[]>(
+    "SELECT derniere_page AS p FROM progression WHERE empreinte = $1",
+    [empreinte],
+  );
+  return lignes[0]?.p ?? 1;
+}
+
 export const definirStatut = (empreinte: string, statut: Statut) => upsert(empreinte, "statut", statut);
 export const noterPage = (empreinte: string, page: number) => upsert(empreinte, "derniere_page", page);
 export const noterOuverture = (empreinte: string) => upsert(empreinte, "ouvert_le", Date.now());

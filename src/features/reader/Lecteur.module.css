@@ -1,0 +1,226 @@
+.lecteur {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.avancement {
+  height: 4px;
+  background: var(--creux);
+  flex: none;
+}
+.avancement span {
+  display: block;
+  height: 100%;
+  background: var(--rose);
+  transition: width 0.2s;
+}
+
+/* --- En-tête --- */
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--trait);
+  flex: none;
+}
+.titres {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.fil {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pastille {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 6px;
+}
+.titre {
+  font-size: 22px;
+}
+
+/* Choix du statut : trois boutons collés. */
+.segments {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 14px;
+  background: var(--creux);
+}
+.segments button {
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--gris);
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.actif_non_lu {
+  background: var(--surface) !important;
+  color: var(--encre) !important;
+}
+.actif_a_revoir {
+  background: var(--orange) !important;
+  color: var(--sur-orange) !important;
+}
+/* « Lu » : le rose se pose comme un coup de surligneur, de gauche à droite. */
+.actif_lu {
+  color: var(--encre-fixe) !important;
+  background: linear-gradient(var(--rose), var(--rose)) no-repeat left / 100% 100% !important;
+  animation: surligner 0.45s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+@keyframes surligner {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+/* --- Zone de lecture --- */
+.bureau {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--bureau);
+}
+/* Exigé par PDFViewer : conteneur en position absolue qui défile. */
+.conteneur {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding-bottom: 90px;
+}
+.conteneur:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Surlignage des résultats Ctrl+F : jaune pastel (le seul usage du jaune). */
+.conteneur :global(.textLayer .highlight) {
+  --highlight-bg-color: rgb(251 227 142 / 0.8);
+  --highlight-selected-bg-color: rgb(245 190 60 / 0.9);
+}
+
+.recherche {
+  position: absolute;
+  top: 16px;
+  right: 24px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--trait);
+  box-shadow: var(--ombre);
+}
+.recherche input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--encre);
+  font: inherit;
+  width: 160px;
+}
+.recherche span {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.recherche .btn-icone,
+.recherche button {
+  width: 32px;
+  height: 32px;
+}
+
+/* --- Barre d'outils flottante --- */
+.outils {
+  position: absolute;
+  bottom: 20px;
+  /* Centrée sans limiter sa largeur à la moitié de l'écran (ce que ferait left: 50%). */
+  left: 16px;
+  right: 16px;
+  margin-inline: auto;
+  width: fit-content;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--trait);
+  box-shadow: var(--ombre);
+}
+.outils :global(.btn) {
+  height: 38px;
+}
+.separateur {
+  width: 1px;
+  height: 24px;
+  background: var(--trait);
+  margin: 0 4px;
+}
+.zoom {
+  min-width: 52px;
+  text-align: center;
+  font-weight: 700;
+}
+.page {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.page input {
+  width: 48px;
+  height: 34px;
+  text-align: center;
+  border: 1px solid var(--trait);
+  border-radius: 10px;
+  background: var(--papier);
+  color: var(--encre);
+  font: inherit;
+  font-weight: 700;
+}
+.nomVoisin {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.message {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 32px;
+  text-align: center;
+  background: var(--papier);
+}
+
+@media (max-width: 760px) {
+  .nomVoisin {
+    display: none;
+  }
+}
