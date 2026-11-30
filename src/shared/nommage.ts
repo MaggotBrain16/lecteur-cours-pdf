@@ -18,11 +18,15 @@ export interface NomAnalyse {
   libelle: string;
 }
 
-/** « Module 03 - DDL » → { numero: 3, libelle: "DDL" }. */
+/**
+ * « Module 03 - DDL » → { numero: 3, libelle: "DDL" }.
+ * Les « _ » des noms de fichiers deviennent des espaces : « LES_CLES_PRIMAIRES » → « LES CLES PRIMAIRES ».
+ */
 export function analyserNom(nom: string): NomAnalyse {
-  if (nom.trim() === "") return { numero: null, libelle: NON_CLASSE };
-  const m = PREFIXE.exec(nom);
-  if (!m) return { numero: null, libelle: nom.trim() };
+  const propre = nom.replace(/_+/g, " ").replace(/\s+/g, " ").trim();
+  if (propre === "") return { numero: null, libelle: NON_CLASSE };
+  const m = PREFIXE.exec(propre);
+  if (!m) return { numero: null, libelle: propre };
   return { numero: Number(m[1]), libelle: m[2].trim() };
 }
 

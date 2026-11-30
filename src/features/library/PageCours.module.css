@@ -2,9 +2,10 @@
   padding: 8px 32px 48px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  max-width: 980px;
+  gap: 32px;
+  max-width: calc(var(--largeur-max) + 64px);
   width: 100%;
+  margin: 0 auto;
 }
 
 .entete {
@@ -14,18 +15,21 @@
   gap: 24px;
 }
 .enteteTitre {
-  flex: 1 1 320px;
+  flex: 1 1 420px;
+  min-width: 0;
 }
 .enteteTitre p {
   margin: 10px 0 0;
   font-size: 17px;
 }
 .titre {
-  font-size: 52px;
+  font-size: 48px;
   font-weight: 800;
+  overflow-wrap: anywhere;
 }
 .enteteProgression {
-  flex: 1 1 260px;
+  flex: 0 1 380px;
+  margin-left: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -111,6 +115,14 @@ details[open] > .resume .chevron {
 }
 .lienChapitre span {
   font-size: 13px;
+}
+
+/* Quand la progression passe sous le titre, elle prend toute la largeur. */
+@media (max-width: 900px) {
+  .enteteProgression {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
 }
 
 @media (max-width: 640px) {

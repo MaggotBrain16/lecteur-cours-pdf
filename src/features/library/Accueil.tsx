@@ -53,7 +53,7 @@ export function Accueil() {
                     <strong>{c.titre}</strong>
                     <span className={`gris ${styles.coupe}`}>{cheminLisible(arbre, c)}</span>
                   </span>
-                  <span className="gris">p. {c.dernierePage}</span>
+                  <span className="gris" style={{ whiteSpace: "nowrap" }}>p. {c.dernierePage}</span>
                 </Link>
               ))}
             </div>
