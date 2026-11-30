@@ -48,7 +48,7 @@ export function Layout() {
           <>
             {petit && <div className={styles.voile} onClick={() => setOuverte(false)} aria-hidden="true" />}
             <aside className={`${styles.laterale} ${petit ? styles.tiroir : ""}`}>
-              <Link to="/" className={`mk ${styles.logo}`} style={{ background: "var(--rose)" }}>
+              <Link viewTransition to="/" className={`mk ${styles.logo}`} style={{ background: "var(--rose)" }}>
                 Révisions
               </Link>
               <ArbreLateral />
@@ -56,7 +56,7 @@ export function Layout() {
           </>
         )}
         <div className={styles.contenu}>
-          <div key={pathname} className={`apparition ${styles.page}`}>
+          <div className={styles.page}>
             <Outlet />
           </div>
         </div>
@@ -94,7 +94,7 @@ export function BarreHaut({ fil, children }: { fil: Miette[]; children?: ReactNo
             <li key={i}>
               {i > 0 && <span aria-hidden="true">›</span>}
               {m.vers ? (
-                <Link to={m.vers} className="gris">
+                <Link viewTransition to={m.vers} className="gris">
                   {m.libelle}
                 </Link>
               ) : (

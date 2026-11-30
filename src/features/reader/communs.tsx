@@ -35,16 +35,16 @@ export function EnteteLecteur({ position }: { position: Position }) {
 
   return (
     <header className={styles.entete}>
-      <Link to={`/cours/${cours.id}`} className="btn btn-icone btn-fantome" aria-label={`Retour au cours ${cours.libelle}`}>
+      <Link viewTransition to={`/cours/${cours.id}`} className="btn btn-icone btn-fantome" aria-label={`Retour au cours ${cours.libelle}`}>
         <Icone nom="chevronGauche" taille={20} />
       </Link>
       <div className={styles.titres}>
         <nav aria-label="Fil d'Ariane" className={`gris ${styles.fil}`}>
-          <Link to={`/cours/${cours.id}`}>
+          <Link viewTransition to={`/cours/${cours.id}`}>
             <span className={styles.pastille} style={{ background: cours.couleur }} />
             {cours.libelle}
           </Link>{" "}
-          › <Link to={`/cours/${cours.id}#sm-${sousModule.id}`}>{sousModule.libelle}</Link>
+          › <Link viewTransition to={`/cours/${cours.id}#sm-${sousModule.id}`}>{sousModule.libelle}</Link>
         </nav>
         <h1 className={styles.titre}>{chapitre.titre}</h1>
       </div>
@@ -87,7 +87,7 @@ export function BoutonVoisin({ voisin, sens }: { voisin: Chapitre | null; sens: 
       type="button"
       className="btn btn-fantome"
       disabled={!voisin}
-      onClick={() => voisin && navigate(`/chapitre/${voisin.id}`)}
+      onClick={() => voisin && navigate(`/chapitre/${voisin.id}`, { viewTransition: true })}
       title={voisin ? `Chapitre ${precedent ? "précédent" : "suivant"} : ${voisin.titre}` : `${libelle} du sous-module`}
     >
       {precedent && <Icone nom="chevronGauche" />}

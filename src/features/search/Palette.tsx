@@ -94,7 +94,7 @@ export function Palette() {
   function ouvrirLigne(ligne: Ligne | undefined) {
     if (!ligne) return;
     dialogue.current?.close();
-    navigate(ligne.lien);
+    navigate(ligne.lien, { viewTransition: true });
   }
 
   function clavier(e: React.KeyboardEvent) {

@@ -43,7 +43,7 @@ export function Lecteur() {
     return (
       <main className={styles.message}>
         <p>Ce chapitre n'existe plus (fichier renommé ou supprimé).</p>
-        <Link to="/" className="btn">Retour à l'accueil</Link>
+        <Link viewTransition to="/" className="btn">Retour à l'accueil</Link>
       </main>
     );
   }
@@ -287,7 +287,7 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
               <br />
               <span className="gris">{erreur}</span>
             </p>
-            <Link to={`/cours/${position.cours.id}`} className="btn">Retour au cours</Link>
+            <Link viewTransition to={`/cours/${position.cours.id}`} className="btn">Retour au cours</Link>
           </div>
         )}
 

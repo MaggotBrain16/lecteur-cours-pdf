@@ -12,7 +12,7 @@ export function ListeChapitres({ chapitres }: { chapitres: Chapitre[] }) {
     <ul className={`carte ${styles.liste}`}>
       {chapitres.map((c) => (
         <li key={c.id}>
-          <Link to={`/chapitre/${c.id}`} className={styles.ligneListe}>
+          <Link viewTransition to={`/chapitre/${c.id}`} className={styles.ligneListe}>
             {c.favori && (
               <span style={{ color: "var(--etoile)", display: "flex" }}>
                 <Icone nom="etoile" plein />

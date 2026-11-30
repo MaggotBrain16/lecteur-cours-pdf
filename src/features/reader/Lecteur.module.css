@@ -1,5 +1,4 @@
 .lecteur {
-  animation: apparaitre var(--moyen) var(--courbe) both;
   height: 100vh;
   display: flex;
   flex-direction: column;
