@@ -1,0 +1,67 @@
+// Noms affichés et ordre de tri des cours, sous-modules et chapitres.
+// Fonctions pures (sans base ni disque) : testées dans nommage.test.ts.
+
+/** Libellé affiché pour un dossier « Non classé » (nom_dossier vide en base). */
+export const NON_CLASSE = "Non classé";
+
+/**
+ * Préfixe numéroté en début de nom : « Module 03 - », « 01. », « 2) », « 04 ».
+ * Il faut un séparateur ou un espace après le numéro : « 3D Studio » n'est PAS numéroté.
+ *   groupe 1 = le numéro, groupe 2 = le reste du nom.
+ */
+const PREFIXE = /^\s*(?:module\s*)?(\d+)(?:\s*[-–—._)]\s*|\s+)(.+)$/i;
+
+export interface NomAnalyse {
+  /** Numéro du préfixe, ou `null` si le nom n'est pas numéroté. */
+  numero: number | null;
+  /** Nom à afficher, sans le préfixe. */
+  libelle: string;
+}
+
+/** « Module 03 - DDL » → { numero: 3, libelle: "DDL" }. */
+export function analyserNom(nom: string): NomAnalyse {
+  if (nom.trim() === "") return { numero: null, libelle: NON_CLASSE };
+  const m = PREFIXE.exec(nom);
+  if (!m) return { numero: null, libelle: nom.trim() };
+  return { numero: Number(m[1]), libelle: m[2].trim() };
+}
+
+/** Ce dont le tri a besoin : le nom brut et l'ordre manuel éventuel (glisser-déposer). */
+export interface Triable {
+  nom: string;
+  ordre: number | null;
+}
+
+// Comparaison « humaine » en français : « é » = « e », majuscules ignorées, « 2 » avant « 10 ».
+const collator = new Intl.Collator("fr", { numeric: true, sensitivity: "base" });
+
+/**
+ * Ordre d'affichage, à passer à `Array.sort` :
+ *   1. « Non classé » toujours en dernier ;
+ *   2. l'ordre manuel s'il existe (les éléments réordonnés passent avant les autres) ;
+ *   3. le numéro du préfixe (les noms numérotés passent avant les autres) ;
+ *   4. l'ordre alphabétique du libellé.
+ */
+export function comparer(a: Triable, b: Triable): number {
+  const aNonClasse = a.nom.trim() === "";
+  const bNonClasse = b.nom.trim() === "";
+  if (aNonClasse !== bNonClasse) return aNonClasse ? 1 : -1;
+
+  const ordre = comparerNullables(a.ordre, b.ordre);
+  if (ordre !== 0) return ordre;
+
+  const na = analyserNom(a.nom);
+  const nb = analyserNom(b.nom);
+  const numero = comparerNullables(na.numero, nb.numero);
+  if (numero !== 0) return numero;
+
+  return collator.compare(na.libelle, nb.libelle);
+}
+
+/** Compare deux nombres ; une valeur absente (`null`) passe après une valeur présente. */
+function comparerNullables(a: number | null, b: number | null): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return a - b;
+}
