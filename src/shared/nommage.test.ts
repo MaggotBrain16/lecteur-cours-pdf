@@ -25,6 +25,11 @@ describe("analyserNom", () => {
     expect(analyserNom("1984")).toEqual({ numero: null, libelle: "1984" });
   });
 
+  it("remplace les « _ » des noms de fichiers par des espaces", () => {
+    expect(analyserNom("LES_CLES_PRIMAIRES")).toEqual({ numero: null, libelle: "LES CLES PRIMAIRES" });
+    expect(analyserNom("01_Les__tables")).toEqual({ numero: 1, libelle: "Les tables" });
+  });
+
   it("affiche « Non classé » pour un nom vide", () => {
     expect(analyserNom("")).toEqual({ numero: null, libelle: NON_CLASSE });
   });
