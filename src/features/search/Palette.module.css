@@ -1,0 +1,122 @@
+.palette {
+  width: 680px;
+  max-width: calc(100% - 32px);
+  margin-top: 88px;
+  padding: 0;
+  border-radius: 22px;
+  border: 1px solid var(--trait);
+  background: var(--surface);
+  color: var(--encre);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+.palette::backdrop {
+  background: rgba(27, 42, 74, 0.38);
+}
+:global([data-theme="sombre"]) .palette::backdrop {
+  background: rgba(5, 8, 16, 0.62);
+}
+
+.entete {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--trait);
+}
+.entete input {
+  flex-grow: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--encre);
+  font: inherit;
+  font-size: 20px;
+}
+.entete select {
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--trait);
+  background: var(--papier);
+  color: var(--encre);
+  font: inherit;
+  font-weight: 700;
+  padding: 0 10px;
+}
+
+.liste {
+  list-style: none;
+  margin: 0;
+  padding: 10px;
+  max-height: min(520px, 60vh);
+  overflow-y: auto;
+}
+.liste:empty {
+  display: none;
+}
+.groupe {
+  font-family: "Bricolage Grotesque Variable", sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 8px 12px 4px;
+}
+.resultat {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.resultat[aria-selected="true"] {
+  background: var(--creux);
+  box-shadow: inset 3px 0 0 var(--rose);
+}
+.resultat > svg {
+  margin-top: 3px;
+  flex: none;
+}
+.page {
+  flex: none;
+  min-width: 44px;
+  margin-top: 2px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: var(--creux);
+}
+.corps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.corps > .gris {
+  font-size: 13px;
+}
+.extrait {
+  font-size: 14px;
+}
+/* Mots trouvés : le jaune pastel n'est utilisé que pour la recherche. */
+.extrait mark {
+  background: var(--jaune);
+  color: var(--encre-fixe);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.vide {
+  padding: 12px;
+}
+
+.pied {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--trait);
+  font-size: 13px;
+  background: var(--papier);
+}
