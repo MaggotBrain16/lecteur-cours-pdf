@@ -17,6 +17,11 @@ export async function lireChapitresEnBase(): Promise<ChapitreEnBase[]> {
     JOIN cours co ON co.id = s.cours_id`);
 }
 
+/** Enregistre le nombre de pages (connu à la première ouverture ou à l'indexation). */
+export async function definirNbPages(empreinte: string, nbPages: number): Promise<void> {
+  await (await db()).execute("UPDATE chapitre SET nb_pages = $1 WHERE empreinte = $2", [nbPages, empreinte]);
+}
+
 /** Applique les changements en base, dans un ordre qui respecte les contraintes (dossiers avant chapitres). */
 export async function appliquerChangements(ch: Changements): Promise<void> {
   const base = await db();

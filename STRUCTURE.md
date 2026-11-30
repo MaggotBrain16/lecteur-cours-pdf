@@ -34,7 +34,10 @@ MY_COURSES/
 │   │   │   ├── ListeChapitres.tsx Liste Favoris / À revoir
 │   │   │   ├── ArbreLateral.tsx  Arbre de navigation de la barre latérale
 │   │   │   └── Bienvenue.tsx     Premier lancement / dossier introuvable
-│   │   ├── reader/Lecteur.tsx    Lecteur PDF
+│   │   ├── reader/               Lecteur PDF
+│   │   │   ├── Lecteur.tsx       Visionneuse pdf.js, zoom, aller à la page, statut / favori, chapitres voisins, dernière page
+│   │   │   ├── BarreRecherche.tsx Recherche dans le chapitre (Ctrl+F)
+│   │   │   └── visionneuse.ts    Import du composant PDFViewer de pdf.js (après la préparation de pdf.js)
 │   │   ├── settings/Reglages.tsx Dossier, thème, couleur des cours
 │   │   └── sync/                 Synchronisation dossier ↔ base
 │   │       ├── types.ts          Types échangés avec la commande Rust scan_root
@@ -44,6 +47,7 @@ MY_COURSES/
 │       ├── nommage.ts            Libellés affichés (préfixe « Module 03 - » masqué) et ordre de tri
 │       ├── couleurs.ts           Palette pastel des cours
 │       ├── ui.tsx                Petits composants : Icone, Piste, ChipStatut, Surligne, Miniature
+│       ├── pdf.ts                Préparation de pdf.js (worker local, globalThis.pdfjsLib)
 │       └── fileUnique.ts         Exécute une tâche sans chevauchement, regroupe les demandes en rafale
 └── src-tauri/                    Back Rust (Tauri v2)
     ├── Cargo.toml                Dépendances Rust (tauri, plugins sql / fs / dialog, blake3 ; tempfile pour les tests)
