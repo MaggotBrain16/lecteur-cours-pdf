@@ -59,7 +59,7 @@
 }
 .chevron {
   display: flex;
-  transition: transform 0.15s;
+  transition: transform var(--moyen) var(--courbe);
 }
 details[open] > .resume .chevron {
   transform: rotate(90deg);
@@ -94,6 +94,9 @@ details[open] > .resume .chevron {
   gap: 14px;
   padding: 8px 10px;
   border-radius: 12px;
+}
+.ligne {
+  transition: background-color var(--rapide) ease;
 }
 .ligne:hover {
   background: var(--creux);

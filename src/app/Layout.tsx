@@ -56,7 +56,9 @@ export function Layout() {
           </>
         )}
         <div className={styles.contenu}>
-          <Outlet />
+          <div key={pathname} className={`apparition ${styles.page}`}>
+            <Outlet />
+          </div>
         </div>
       </div>
     </BarreLaterale.Provider>

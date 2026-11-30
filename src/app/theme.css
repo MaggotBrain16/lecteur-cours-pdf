@@ -23,6 +23,12 @@
   --ombre: 0 1px 0 rgba(27, 42, 74, 0.04), 0 10px 28px -14px rgba(27, 42, 74, 0.22);
   --encre-fixe: #1b2a4a;   /* texte posé sur un surligneur : toujours foncé, dans les deux thèmes */
   color-scheme: light;
+  /* Durées et courbe communes à toutes les animations. */
+  --rapide: 0.15s;
+  --moyen: 0.25s;
+  --courbe: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Permet d'animer jusqu'à « auto » (ouverture des sections dépliables). */
+  interpolate-size: allow-keywords;
 }
 
 [data-theme="sombre"] {
@@ -55,6 +61,8 @@ body {
   line-height: 1.5;
   color: var(--encre);
   background: var(--papier);
+  /* Changement de thème en fondu plutôt qu'en coupure brutale. */
+  transition: background-color var(--moyen) ease, color var(--moyen) ease;
 }
 
 h1, h2, h3 {
@@ -99,7 +107,9 @@ button { font: inherit; color: inherit; }
   border: 1px solid var(--trait); background: var(--surface);
   font-weight: 700; cursor: pointer; white-space: nowrap;
 }
+.btn { transition: background-color var(--rapide) ease, transform var(--rapide) var(--courbe), opacity var(--rapide); }
 .btn:hover { background: var(--creux); }
+.btn:active:not(:disabled) { transform: scale(0.96); }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .btn-encre { background: var(--encre); border-color: transparent; color: var(--papier); }
 .btn-encre:hover { background: var(--encre); opacity: 0.9; }
@@ -110,6 +120,7 @@ button { font: inherit; color: inherit; }
 
 /* --- Pastille de statut --- */
 .chip {
+  transition: background-color var(--moyen) ease, color var(--moyen) ease;
   display: inline-flex; align-items: center; gap: 5px;
   font-size: 13px; font-weight: 700; padding: 2px 10px; white-space: nowrap;
   border-radius: 4px 10px 6px 12px / 8px 5px 10px 6px;
@@ -124,8 +135,12 @@ button { font: inherit; color: inherit; }
   display: block; height: 100%; background: var(--rose);
   border-radius: 3px 9px 4px 10px;
   box-shadow: inset 0 0 0 1px rgba(27, 42, 74, 0.12);
-  transition: width 0.3s ease;
+  transition: width 0.4s var(--courbe);
+  /* À l'affichage, la barre se remplit depuis la gauche, comme un coup de surligneur. */
+  transform-origin: left;
+  animation: remplir 0.6s var(--courbe) both;
 }
+@keyframes remplir { from { transform: scaleX(0); } }
 
 /* --- Touche clavier --- */
 .kbd {
@@ -137,7 +152,41 @@ button { font: inherit; color: inherit; }
 .carte {
   background: var(--surface); border: 1px solid var(--trait);
   border-radius: 18px; box-shadow: var(--ombre);
+  transition: transform var(--rapide) var(--courbe), box-shadow var(--rapide) ease, background-color var(--moyen) ease;
 }
+/* Cartes cliquables (liens) : elles se soulèvent légèrement au survol. */
+a.carte:hover, .carte:has(> a:hover), .carte:has(h3 a:hover) {
+  transform: translateY(-2px);
+  box-shadow: var(--ombre), 0 14px 30px -18px rgba(27, 42, 74, 0.35);
+}
+
+/* Apparition d'un écran : fondu + légère montée. */
+@keyframes apparaitre { from { opacity: 0; transform: translateY(6px); } }
+.apparition { animation: apparaitre var(--moyen) var(--courbe) both; }
+
+/* Étoile de favori : petit rebond quand on l'active. */
+@keyframes rebond { 40% { transform: scale(1.35); } }
+[aria-pressed="true"] > svg { animation: rebond 0.35s var(--courbe); }
+
+/* Fenêtres (palette Ctrl+K, import) : ouverture en fondu + zoom léger, fond qui s'assombrit. */
+dialog {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transition: opacity var(--moyen) var(--courbe), transform var(--moyen) var(--courbe),
+    overlay var(--moyen) allow-discrete, display var(--moyen) allow-discrete;
+}
+dialog[open] { opacity: 1; transform: none; }
+@starting-style { dialog[open] { opacity: 0; transform: translateY(8px) scale(0.98); } }
+dialog::backdrop { transition: background-color var(--moyen) ease, overlay var(--moyen) allow-discrete, display var(--moyen) allow-discrete; }
+@starting-style { dialog[open]::backdrop { background-color: transparent; } }
+
+/* Sections dépliables : la hauteur s'anime à l'ouverture et à la fermeture. */
+details::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition: block-size var(--moyen) var(--courbe), content-visibility var(--moyen) allow-discrete;
+}
+details[open]::details-content { block-size: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
