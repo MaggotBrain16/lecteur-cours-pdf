@@ -71,7 +71,9 @@ export interface Miette {
 /** Barre du haut : bouton de la barre latérale, fil d'Ariane, actions à droite. */
 export function BarreHaut({ fil, children }: { fil: Miette[]; children?: ReactNode }) {
   const { ouverte, basculer } = useContext(BarreLaterale);
-  const { scan } = useBibliotheque();
+  const { scan, indexation } = useBibliotheque();
+  // Une seule barre à la fois : d'abord l'analyse des fichiers, puis l'indexation du texte.
+  const tache = scan.total > 0 ? { ...scan, libelle: "Analyse des fichiers" } : indexation.total > 0 ? { ...indexation, libelle: "Indexation du texte" } : null;
   return (
     <header className={styles.barreHaut}>
       <button
@@ -100,11 +102,11 @@ export function BarreHaut({ fil, children }: { fil: Miette[]; children?: ReactNo
         </ol>
       </nav>
       <div className={styles.espace} />
-      {scan.total > 0 && (
+      {tache && (
         <div role="status" className={`gris ${styles.statut}`}>
-          Analyse des fichiers : {scan.fait} sur {scan.total}
+          {tache.libelle} : {tache.fait} sur {tache.total}
           <span className="piste" style={{ width: 90, height: 6 }}>
-            <span style={{ width: `${(scan.fait * 100) / scan.total}%` }} />
+            <span style={{ width: `${(tache.fait * 100) / tache.total}%` }} />
           </span>
         </div>
       )}

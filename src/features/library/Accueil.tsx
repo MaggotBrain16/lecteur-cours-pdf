@@ -8,7 +8,7 @@ import { chapitresRecents, cheminLisible, tousLesChapitres, type Chapitre } from
 import styles from "./Accueil.module.css";
 
 export function Accueil() {
-  const { arbre, racine } = useBibliotheque();
+  const { arbre, racine, miniature } = useBibliotheque();
   const chapitres = tousLesChapitres(arbre);
   const [enCours, ...autresRecents] = chapitresRecents(arbre, 3);
   const aRevoir = chapitres.filter((c) => c.statut === "a_revoir").length;
@@ -33,13 +33,15 @@ export function Accueil() {
             </p>
           </div>
 
-          {enCours && <CarteReprise chapitre={enCours} chemin={cheminLisible(arbre, enCours)} couleur={couleurDe(enCours)} />}
+          {enCours && (
+            <CarteReprise chapitre={enCours} chemin={cheminLisible(arbre, enCours)} couleur={couleurDe(enCours)} image={miniature(enCours)} />
+          )}
 
           {autresRecents.length > 0 && (
             <div className={styles.recents}>
               {autresRecents.map((c) => (
                 <Link key={c.id} to={`/chapitre/${c.id}`} className={styles.recent}>
-                  <Miniature largeur={40} />
+                  <Miniature largeur={40} src={miniature(c)} />
                   <span className={styles.recentTexte}>
                     <strong>{c.titre}</strong>
                     <span className={`gris ${styles.coupe}`}>{cheminLisible(arbre, c)}</span>
@@ -113,13 +115,13 @@ export function Accueil() {
 }
 
 /** Grande carte « Continuer là où tu t'es arrêté ». */
-function CarteReprise({ chapitre, chemin, couleur }: { chapitre: Chapitre; chemin: string; couleur: string }) {
+function CarteReprise({ chapitre, chemin, couleur, image }: { chapitre: Chapitre; chemin: string; couleur: string; image: string | null }) {
   const pourcentage = chapitre.nbPages ? Math.round((chapitre.dernierePage * 100) / chapitre.nbPages) : 0;
   return (
     <Link to={`/chapitre/${chapitre.id}`} className={`carte ${styles.reprise}`}>
       <span className={styles.repriseVisuel} style={{ background: couleur }}>
         <span style={{ transform: "rotate(-3deg)", display: "flex" }}>
-          <Miniature largeur={100} />
+          <Miniature largeur={100} src={image} />
         </span>
       </span>
       <span className={styles.repriseTexte}>

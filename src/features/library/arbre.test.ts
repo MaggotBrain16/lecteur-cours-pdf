@@ -8,7 +8,7 @@ function ligne(cours: string, sm: string, titre: string, autres: Partial<LigneBi
   const idCours = [...cours].reduce((a, c) => a + c.charCodeAt(0), 0);
   const idSm = idCours * 1000 + [...sm].reduce((a, c) => a + c.charCodeAt(0), 0);
   return {
-    id: prochainId++, titre, cheminRelatif: `${cours}/${sm}/${titre}.pdf`, empreinte: titre, nbPages: null, ordre: null,
+    id: prochainId++, titre, cheminRelatif: `${cours}/${sm}/${titre}.pdf`, empreinte: titre, nbPages: null, indexeLe: null, ordre: null,
     sousModuleId: idSm, sousModuleNom: sm, sousModuleOrdre: null, coursId: idCours, coursNom: cours, coursOrdre: null,
     couleur: "#fff", statut: "non_lu", dernierePage: 1, ouvertLe: null, favori: 0, ...autres,
   };

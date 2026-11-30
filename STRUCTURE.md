@@ -25,6 +25,7 @@ MY_COURSES/
 │   │   ├── chapitres.ts          Lecture des chapitres et application d'une réconciliation (cours, sous-modules, chapitres)
 │   │   ├── cours.ts              Couleur d'un cours
 │   │   ├── progression.ts        Statut, dernière page, dernière ouverture, favoris
+│   │   ├── texte.ts              Texte FTS5 : file d'indexation, enregistrement, ré-indexation
 │   │   └── parametres.ts         Réglages clé / valeur (racine, thème)
 │   ├── features/                 Une fonctionnalité = un dossier
 │   │   ├── library/              Bibliothèque
@@ -38,7 +39,10 @@ MY_COURSES/
 │   │   │   ├── Lecteur.tsx       Visionneuse pdf.js, zoom, aller à la page, statut / favori, chapitres voisins, dernière page
 │   │   │   ├── BarreRecherche.tsx Recherche dans le chapitre (Ctrl+F)
 │   │   │   └── visionneuse.ts    Import du composant PDFViewer de pdf.js (après la préparation de pdf.js)
-│   │   ├── settings/Reglages.tsx Dossier, thème, couleur des cours
+│   │   ├── search/               Recherche plein texte
+│   │   │   ├── indexeur.ts       Indexation en tâche de fond : texte page par page (FTS5) + miniature
+│   │   │   └── miniatures.ts     Miniatures WebP de la page 1 (dossier de données de l'app, protocole asset)
+│   │   ├── settings/Reglages.tsx Dossier, ré-indexation, thème, couleur des cours
 │   │   └── sync/                 Synchronisation dossier ↔ base
 │   │       ├── types.ts          Types échangés avec la commande Rust scan_root
 │   │       ├── reconciliation.ts Compare base et disque → changements (fonction pure, testée)

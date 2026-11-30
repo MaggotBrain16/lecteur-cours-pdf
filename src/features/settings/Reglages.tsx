@@ -1,11 +1,12 @@
-// Réglages : dossier des cours, apparence (thème, couleur de chaque cours).
-// La section « Recherche dans le texte » (ré-indexer) arrive avec la branche indexation.
+// Réglages : dossier des cours, recherche dans le texte (ré-indexer), apparence (thème, couleur de chaque cours).
+import { useEffect, useState } from "react";
 import { BarreHaut } from "../../app/Layout";
 import { useBibliotheque } from "../../app/BibliothequeContext";
 import type { Theme } from "../../app/theme";
 import { definirCouleurCours } from "../../db/cours";
+import { compterIndexation } from "../../db/texte";
 import { COULEURS_COURS } from "../../shared/couleurs";
-import { Icone } from "../../shared/ui";
+import { Icone, Piste } from "../../shared/ui";
 import { tousLesChapitres } from "../library/arbre";
 import styles from "./Reglages.module.css";
 
@@ -16,8 +17,15 @@ const THEMES: { valeur: Theme; libelle: string }[] = [
 ];
 
 export function Reglages() {
-  const { racine, arbre, choisirDossier, theme, changerTheme, recharger } = useBibliotheque();
+  const { racine, arbre, choisirDossier, theme, changerTheme, recharger, indexation, reindexer } = useBibliotheque();
   const nbPdf = tousLesChapitres(arbre).length;
+  const [compte, setCompte] = useState({ indexes: 0, total: 0 });
+
+  // Recompter à l'ouverture et à chaque avancée de l'indexation.
+  useEffect(() => {
+    void compterIndexation().then(setCompte);
+  }, [indexation.fait, arbre]);
+  const enCours = indexation.total > 0;
 
   async function changerCouleur(coursId: number, hex: string) {
     await definirCouleurCours(coursId, hex);
@@ -46,6 +54,30 @@ export function Reglages() {
             </div>
             <button type="button" className="btn" onClick={choisirDossier}>
               Changer de dossier
+            </button>
+          </div>
+        </section>
+
+        <section className={`carte ${styles.bloc}`} aria-labelledby="r-index">
+          <div>
+            <h2 id="r-index">Recherche dans le texte</h2>
+            <p className="gris">
+              Le texte de chaque PDF est lu une fois pour que Ctrl K le retrouve. Ré-indexe si des résultats semblent
+              manquer : ta progression et tes favoris ne changent pas.
+            </p>
+          </div>
+          <div className={styles.dossier}>
+            <div className={styles.dossierTexte}>
+              <strong>
+                {compte.indexes} PDF sur {compte.total} indexés{enCours ? " (en cours…)" : ""}
+              </strong>
+              <Piste
+                pourcentage={compte.total ? Math.round((compte.indexes * 100) / compte.total) : 0}
+                libelle="Indexation du texte"
+              />
+            </div>
+            <button type="button" className="btn" onClick={reindexer} disabled={enCours}>
+              <Icone nom="revoir" /> Tout ré-indexer
             </button>
           </div>
         </section>

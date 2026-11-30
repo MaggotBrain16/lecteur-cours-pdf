@@ -1,5 +1,5 @@
 // Petits composants d'affichage réutilisés sur tous les écrans.
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { LIBELLES_STATUT, type Statut } from "../features/library/arbre";
 
 // Tracés des icônes (style « trait », 24×24). Ajouter une icône = ajouter une entrée ici.
@@ -110,10 +110,11 @@ export function Surligne({ couleur, children }: { couleur: string; children: Rea
 }
 
 /**
- * Miniature de PDF. Tant que la vraie image de la page 1 n'existe pas (branche miniatures),
- * on dessine une page stylisée : un titre et quelques lignes.
+ * Miniature de PDF : l'image de la page 1 si elle existe (`src`),
+ * sinon une page stylisée (un titre et quelques lignes) en attendant l'indexation.
  */
 export function Miniature({ largeur, src }: { largeur: number; src?: string | null }) {
+  const [erreur, setErreur] = useState(false); // image absente ou illisible → page stylisée
   const hauteur = Math.round(largeur * 1.35);
   const style = {
     width: largeur,
@@ -123,7 +124,9 @@ export function Miniature({ largeur, src }: { largeur: number; src?: string | nu
     borderRadius: 4,
     boxShadow: "0 0 0 1px rgba(27,42,74,.10), 0 4px 10px -4px rgba(27,42,74,.25)",
   } as const;
-  if (src) return <img src={src} alt="" style={{ ...style, objectFit: "cover" }} />;
+  if (src && !erreur) {
+    return <img src={src} alt="" loading="lazy" onError={() => setErreur(true)} style={{ ...style, objectFit: "cover", objectPosition: "top" }} />;
+  }
   const ligne = (w: string, h = 3, couleur = "#c9d0dd") => (
     <i style={{ display: "block", width: w, height: h, borderRadius: 2, background: couleur }} />
   );
