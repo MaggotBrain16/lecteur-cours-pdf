@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { ArbreLateral } from "../features/library/ArbreLateral";
+import { OUVRIR_RECHERCHE } from "../features/search/Palette";
 import { Icone } from "../shared/ui";
 import { useBibliotheque } from "./BibliothequeContext";
 import styles from "./Layout.module.css";
@@ -110,6 +111,15 @@ export function BarreHaut({ fil, children }: { fil: Miette[]; children?: ReactNo
           </span>
         </div>
       )}
+      <button
+        type="button"
+        className={`btn ${styles.boutonRecherche}`}
+        onClick={() => window.dispatchEvent(new Event(OUVRIR_RECHERCHE))}
+      >
+        <Icone nom="loupe" />
+        <span className={styles.texteRecherche}>Rechercher dans mes cours</span>
+        <span className="kbd">Ctrl K</span>
+      </button>
       {children}
     </header>
   );

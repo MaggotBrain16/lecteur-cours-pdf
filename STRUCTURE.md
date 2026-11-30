@@ -25,6 +25,7 @@ MY_COURSES/
 │   │   ├── chapitres.ts          Lecture des chapitres et application d'une réconciliation (cours, sous-modules, chapitres)
 │   │   ├── cours.ts              Couleur d'un cours
 │   │   ├── progression.ts        Statut, dernière page, dernière ouverture, favoris
+│   │   ├── recherche.ts          Recherche FTS5 (snippet, classement bm25, filtre par cours)
 │   │   ├── texte.ts              Texte FTS5 : file d'indexation, enregistrement, ré-indexation
 │   │   └── parametres.ts         Réglages clé / valeur (racine, thème)
 │   ├── features/                 Une fonctionnalité = un dossier
@@ -40,6 +41,8 @@ MY_COURSES/
 │   │   │   ├── BarreRecherche.tsx Recherche dans le chapitre (Ctrl+F)
 │   │   │   └── visionneuse.ts    Import du composant PDFViewer de pdf.js (après la préparation de pdf.js)
 │   │   ├── search/               Recherche plein texte
+│   │   │   ├── Palette.tsx       Palette Ctrl+K : titres + texte des PDF, filtre par cours, ouverture à la page
+│   │   │   ├── requete.ts        Requête FTS5 sûre, recherche dans les titres, découpage des extraits (pur, testé)
 │   │   │   ├── indexeur.ts       Indexation en tâche de fond : texte page par page (FTS5) + miniature
 │   │   │   └── miniatures.ts     Miniatures WebP de la page 1 (dossier de données de l'app, protocole asset)
 │   │   ├── settings/Reglages.tsx Dossier, ré-indexation, thème, couleur des cours

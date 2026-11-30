@@ -7,6 +7,7 @@ import { Bienvenue } from "./features/library/Bienvenue";
 import { PageListe } from "./features/library/ListeChapitres";
 import { PageCours } from "./features/library/PageCours";
 import { Lecteur } from "./features/reader/Lecteur";
+import { Palette } from "./features/search/Palette";
 import { Reglages } from "./features/settings/Reglages";
 
 export default function App() {
@@ -25,7 +26,10 @@ function Ecrans() {
   if (etat === "chargement" && arbre.length === 0) return <p role="status" style={{ padding: 32 }}>Chargement de ta bibliothèque…</p>;
 
   return (
-    <Routes>
+    <>
+      {/* Palette Ctrl+K : présente sur tous les écrans, y compris le lecteur. */}
+      <Palette />
+      <Routes>
       <Route element={<Layout />}>
         <Route index element={<Accueil />} />
         <Route path="cours/:id" element={<PageCours />} />
@@ -34,6 +38,7 @@ function Ecrans() {
       </Route>
       {/* Le lecteur occupe toute la fenêtre : pas de barre latérale. */}
       <Route path="chapitre/:id" element={<Lecteur />} />
-    </Routes>
+      </Routes>
+    </>
   );
 }
