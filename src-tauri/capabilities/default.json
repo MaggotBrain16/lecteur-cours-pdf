@@ -1,8 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions de la fenêtre principale : le strict nécessaire, rien en écriture sur le disque.",
-  "windows": ["main"],
+  "description": "Permissions de la fenêtre principale : lecture et surveillance des cours ; écriture uniquement dans le dossier des miniatures de l'app.",
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     "sql:default",
@@ -11,6 +13,30 @@
     "fs:allow-read-file",
     "fs:allow-exists",
     "fs:allow-watch",
-    "fs:allow-unwatch"
+    "fs:allow-unwatch",
+    {
+      "identifier": "fs:allow-write-file",
+      "allow": [
+        {
+          "path": "$APPLOCALDATA/miniatures/**"
+        }
+      ]
+    },
+    {
+      "identifier": "fs:allow-mkdir",
+      "allow": [
+        {
+          "path": "$APPLOCALDATA/miniatures"
+        }
+      ]
+    },
+    {
+      "identifier": "fs:allow-remove",
+      "allow": [
+        {
+          "path": "$APPLOCALDATA/miniatures"
+        }
+      ]
+    }
   ]
 }

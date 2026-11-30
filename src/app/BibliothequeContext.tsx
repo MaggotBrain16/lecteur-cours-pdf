@@ -1,11 +1,15 @@
 // État global de l'app : dossier racine, arbre de la bibliothèque, synchro, thème.
 // Un seul contexte suffit pour une app de cette taille (pas besoin de Redux / Zustand).
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { lireBibliotheque } from "../db/bibliotheque";
 import { ecrireParametre, lireParametre } from "../db/parametres";
-import { construireArbre, type Cours } from "../features/library/arbre";
+import { toutReindexer } from "../db/texte";
+import { construireArbre, type Chapitre, type Cours } from "../features/library/arbre";
+import { indexerEnAttente } from "../features/search/indexeur";
+import { dossierMiniatures, effacerMiniatures, urlMiniature } from "../features/search/miniatures";
+import { fileUnique } from "../shared/fileUnique";
 import { demarrerSynchro } from "../features/sync/synchro";
 import { useTheme, type Theme } from "./theme";
 
@@ -17,6 +21,12 @@ interface ValeurBibliotheque {
   arbre: Cours[];
   /** Avancement du calcul des empreintes ({0, 0} au repos). */
   scan: { fait: number; total: number };
+  /** Avancement de l'indexation du texte ({0, 0} au repos). */
+  indexation: { fait: number; total: number };
+  /** Efface tout le texte indexé et les miniatures, puis relance l'indexation. */
+  reindexer: () => Promise<void>;
+  /** Adresse de la miniature d'un chapitre, ou null si elle n'existe pas encore. */
+  miniature: (c: Chapitre) => string | null;
   /** Fichiers qui n'ont pas pu être lus au dernier scan. */
   fichiersIllisibles: string[];
   /** Relit la base (après un changement de statut, de favori…). */
@@ -42,6 +52,8 @@ export function BibliothequeProvider({ children }: { children: ReactNode }) {
   const [arbre, setArbre] = useState<Cours[]>([]);
   const [scan, setScan] = useState({ fait: 0, total: 0 });
   const [fichiersIllisibles, setFichiersIllisibles] = useState<string[]>([]);
+  const [indexation, setIndexation] = useState({ fait: 0, total: 0 });
+  const [dossier, setDossier] = useState<string | null>(null);
   const [theme, changerTheme] = useTheme();
 
   const recharger = useCallback(async () => {
@@ -56,6 +68,37 @@ export function BibliothequeProvider({ children }: { children: ReactNode }) {
       void recharger();
     });
   }, [recharger]);
+
+  // Dossier des miniatures : résolu une fois pour pouvoir construire les adresses sans attendre.
+  useEffect(() => {
+    void dossierMiniatures.then(setDossier);
+  }, []);
+
+  // Indexation : une seule à la fois ; relancée après chaque synchro (elle ne traite que les nouveaux PDF).
+  const indexer = useMemo(
+    () =>
+      fileUnique(async () => {
+        if (!racine) return;
+        await indexerEnAttente(racine, (fait, total) => {
+          setIndexation(fait >= total ? { fait: 0, total: 0 } : { fait, total });
+          // Toutes les 10 PDF, on rafraîchit l'arbre : nombres de pages et miniatures apparaissent au fil de l'eau.
+          if (fait % 10 === 0 || fait >= total) void recharger();
+        });
+      }),
+    [racine, recharger],
+  );
+
+  const reindexer = useCallback(async () => {
+    await toutReindexer();
+    await effacerMiniatures();
+    await recharger();
+    await indexer();
+  }, [indexer, recharger]);
+
+  const miniature = useCallback(
+    (c: Chapitre) => (dossier && c.indexeLe ? urlMiniature(dossier, c.empreinte, c.indexeLe) : null),
+    [dossier],
+  );
 
   // Barre de progression du scan (événements envoyés par Rust).
   useEffect(() => {
@@ -75,6 +118,7 @@ export function BibliothequeProvider({ children }: { children: ReactNode }) {
       if (e.type === "termine") {
         setFichiersIllisibles(e.fichiersIllisibles);
         void recharger();
+        void indexer();
       }
     })
       .then((stop) => {
@@ -87,7 +131,7 @@ export function BibliothequeProvider({ children }: { children: ReactNode }) {
       annule = true;
       arreter?.();
     };
-  }, [racine, recharger]);
+  }, [racine, recharger, indexer]);
 
   const choisirDossier = useCallback(async () => {
     const choix = await open({ directory: true, title: "Choisis ton dossier de cours" });
@@ -99,7 +143,10 @@ export function BibliothequeProvider({ children }: { children: ReactNode }) {
 
   return (
     <Contexte.Provider
-      value={{ etat, racine, arbre, scan, fichiersIllisibles, recharger, choisirDossier, theme, changerTheme }}
+      value={{
+        etat, racine, arbre, scan, indexation, reindexer, miniature,
+        fichiersIllisibles, recharger, choisirDossier, theme, changerTheme,
+      }}
     >
       {children}
     </Contexte.Provider>

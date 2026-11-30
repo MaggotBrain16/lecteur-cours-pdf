@@ -11,7 +11,7 @@ import styles from "./PageCours.module.css";
 export function PageCours() {
   const { id } = useParams();
   const { hash } = useLocation();
-  const { arbre, recharger } = useBibliotheque();
+  const { arbre, recharger, miniature } = useBibliotheque();
   const cours = arbre.find((c) => c.id === Number(id));
 
   // Lien depuis l'arbre « #sm-12 » : on fait défiler jusqu'au sous-module.
@@ -84,7 +84,7 @@ export function PageCours() {
               <ul className={styles.chapitres}>
                 {sm.chapitres.map((c) => (
                   <li key={c.id} className={styles.ligne}>
-                    <Miniature largeur={38} />
+                    <Miniature largeur={38} src={miniature(c)} />
                     <Link to={`/chapitre/${c.id}`} className={styles.lienChapitre}>
                       <strong>{c.titre}</strong>
                       <span className="gris">{infoChapitre(c)}</span>

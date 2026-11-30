@@ -25,6 +25,8 @@ export interface Chapitre {
   cheminRelatif: string;
   empreinte: string;
   nbPages: number | null;
+  /** Date d'indexation (texte + miniature), null si pas encore fait. */
+  indexeLe: number | null;
   statut: Statut;
   dernierePage: number;
   ouvertLe: number | null;
@@ -78,6 +80,7 @@ export function construireArbre(lignes: LigneBibliotheque[]): Cours[] {
         cheminRelatif: l.cheminRelatif,
         empreinte: l.empreinte,
         nbPages: l.nbPages,
+        indexeLe: l.indexeLe,
         statut: l.statut,
         dernierePage: l.dernierePage,
         ouvertLe: l.ouvertLe,
