@@ -76,9 +76,16 @@ fn migrations() -> Vec<tauri_plugin_sql::Migration> {
     vec![tauri_plugin_sql::Migration {
         version: 1,
         description: "schema initial",
-        sql: include_str!("../migrations/001_schema.sql"),
+        sql: en_crlf(include_str!("../migrations/001_schema.sql")),
         kind: tauri_plugin_sql::MigrationKind::Up,
     }]
+}
+
+/// sqlx enregistre l'empreinte (SHA-384) du texte de chaque migration et refuse d'ouvrir la base si elle change.
+/// La v1.0.0 a été compilée avec des fins de ligne Windows (CRLF) : on les impose, quelle que soit la façon dont
+/// Git a extrait le fichier (LF sur GitHub Actions), sinon les bases existantes ne s'ouvrent plus.
+fn en_crlf(sql: &str) -> &'static str {
+    Box::leak(sql.replace("\r\n", "\n").replace('\n', "\r\n").into_boxed_str())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -96,4 +103,20 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![scan_root, import_pdfs, allow_root, demarrer_partage, arreter_partage])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de l'application Tauri");
+}
+
+#[cfg(test)]
+mod tests {
+    use sha2::{Digest, Sha384};
+
+    /// Empreinte enregistrée par la v1.0.0 dans les bases existantes (table `_sqlx_migrations`).
+    /// Si ce test échoue, les utilisateurs déjà installés verraient l'app bloquée sur « Chargement ».
+    const EMPREINTE_V1: &str = "73cec7f3918c46fa69dede3fbce36f64071668a117b26f496387d74e2dd8da2f4ee00275eee0d14d2c439e21adfdcbac";
+
+    #[test]
+    fn la_migration_1_garde_l_empreinte_de_la_v1_0_0() {
+        let sql = super::migrations()[0].sql;
+        let empreinte: String = Sha384::digest(sql.as_bytes()).iter().map(|o| format!("{o:02x}")).collect();
+        assert_eq!(empreinte, EMPREINTE_V1);
+    }
 }

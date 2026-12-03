@@ -11,6 +11,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
   redémarre tout seul au lancement s'il était actif.
 - Construction de l'installeur Windows par GitHub Actions à chaque tag `v*`.
 
+### Corrigé
+- Base existante qui ne s'ouvrait plus (« Chargement de ta bibliothèque… » sans fin) quand l'app était compilée
+  avec d'autres fins de ligne que la v1.0.0 : la migration SQL garde désormais toujours la même empreinte.
+
 ## [1.0.0] — 2026-11-30
 
 Première version.
