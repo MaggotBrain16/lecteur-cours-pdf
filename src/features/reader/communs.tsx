@@ -5,6 +5,8 @@ import { useBibliotheque } from "../../app/BibliothequeContext";
 import { definirFavori, definirStatut } from "../../db/progression";
 import { Icone } from "../../shared/ui";
 import { LIBELLES_STATUT, type Chapitre, type situerChapitre } from "../library/arbre";
+import { libelleOrigine, useEtatVersLecteur, useOrigine } from "./origine";
+import type { PleinEcran } from "./pleinEcran";
 import styles from "./Lecteur.module.css";
 
 export type Position = NonNullable<ReturnType<typeof situerChapitre>>;
@@ -33,9 +35,15 @@ export function EnteteLecteur({ position }: { position: Position }) {
     await recharger();
   }
 
+  // Retour vers la page d'où l'on vient (« À revoir », Favoris…), sinon vers le cours du chapitre.
+  const origine = useOrigine();
+  const libelle = origine && libelleOrigine(origine);
+  const retour = origine ?? `/cours/${cours.id}`;
+  const texteRetour = libelle ? `Retour à ${libelle}` : `Retour au cours ${cours.libelle}`;
+
   return (
     <header className={styles.entete}>
-      <Link viewTransition to={`/cours/${cours.id}`} className="btn btn-icone btn-fantome" aria-label={`Retour au cours ${cours.libelle}`}>
+      <Link viewTransition to={retour} className="btn btn-icone btn-fantome" aria-label={texteRetour} title={texteRetour}>
         <Icone nom="chevronGauche" taille={20} />
       </Link>
       <div className={styles.titres}>
@@ -80,6 +88,7 @@ export function EnteteLecteur({ position }: { position: Position }) {
 /** Bouton « chapitre précédent » ou « chapitre suivant » du sous-module (désactivé aux extrémités). */
 export function BoutonVoisin({ voisin, sens }: { voisin: Chapitre | null; sens: "precedent" | "suivant" }) {
   const navigate = useNavigate();
+  const etat = useEtatVersLecteur();
   const precedent = sens === "precedent";
   const libelle = voisin?.titre ?? (precedent ? "Premier chapitre" : "Dernier chapitre");
   return (
@@ -87,12 +96,22 @@ export function BoutonVoisin({ voisin, sens }: { voisin: Chapitre | null; sens: 
       type="button"
       className="btn btn-fantome"
       disabled={!voisin}
-      onClick={() => voisin && navigate(`/chapitre/${voisin.id}`, { viewTransition: true })}
+      onClick={() => voisin && navigate(`/chapitre/${voisin.id}`, { viewTransition: true, state: etat })}
       title={voisin ? `Chapitre ${precedent ? "précédent" : "suivant"} : ${voisin.titre}` : `${libelle} du sous-module`}
     >
       {precedent && <Icone nom="chevronGauche" />}
       <span className={styles.nomVoisin}>{libelle}</span>
       {!precedent && <Icone nom="chevronDroite" />}
+    </button>
+  );
+}
+
+/** Bouton de la barre d'outils : entrer dans le mode lecture plein écran, ou en sortir. */
+export function BoutonPleinEcran({ pleinEcran }: { pleinEcran: PleinEcran }) {
+  const texte = pleinEcran.actif ? "Quitter le plein écran (Échap)" : "Lecture plein écran (F11)";
+  return (
+    <button type="button" className="btn btn-icone btn-fantome" aria-pressed={pleinEcran.actif} aria-label={texte} title={texte} onClick={pleinEcran.basculer}>
+      <Icone nom={pleinEcran.actif ? "quitterPleinEcran" : "pleinEcran"} />
     </button>
   );
 }

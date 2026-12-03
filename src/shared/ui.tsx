@@ -39,6 +39,8 @@ const TRACES = {
   moins: <path d="M5 12h14" />,
   plus: <path d="M12 5v14M5 12h14" />,
   largeur: <path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" />,
+  pleinEcran: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />,
+  quitterPleinEcran: <path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" />,
   deuxPages: (
     <>
       <rect x="2.5" y="4" width="8.5" height="16" rx="1.5" />

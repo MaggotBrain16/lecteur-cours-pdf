@@ -110,6 +110,16 @@
   outline-offset: -3px;
 }
 
+/* pdf.js calcule ses tailles de page en content-box : le `* { box-sizing: border-box }` du thème
+   rétrécissait le canvas (bordure de page comprise) sans le calque de texte, et le surlignage
+   de la recherche glissait vers la droite et le bas. */
+.conteneur :global(.pdfViewer),
+.conteneur :global(.pdfViewer *),
+.conteneur :global(.pdfViewer *::before),
+.conteneur :global(.pdfViewer *::after) {
+  box-sizing: content-box;
+}
+
 /* Surlignage des résultats Ctrl+F : jaune pastel (le seul usage du jaune). */
 .conteneur :global(.textLayer .highlight) {
   --highlight-bg-color: rgb(251 227 142 / 0.8);
@@ -253,4 +263,18 @@
   .nomVoisin {
     display: none;
   }
+}
+
+/* Mode lecture plein écran : plus d'en-tête ni de barre d'avancement, la page prend tout l'écran ;
+   la barre d'outils s'efface quand la souris ne bouge plus. */
+.pleinEcran .entete,
+.pleinEcran .avancement {
+  display: none;
+}
+.outils {
+  transition: opacity var(--moyen) ease;
+}
+.barreCachee {
+  opacity: 0;
+  pointer-events: none;
 }

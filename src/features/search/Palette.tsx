@@ -8,6 +8,7 @@ import { Icone } from "../../shared/ui";
 import { cheminLisible, situerChapitre } from "../library/arbre";
 import { chercherTitres, decouperExtrait, requeteFts } from "./requete";
 import styles from "./Palette.module.css";
+import { useEtatVersLecteur } from "../reader/origine";
 
 /** Événement qui ouvre la palette depuis n'importe quel bouton (ex. la loupe de la barre du haut). */
 export const OUVRIR_RECHERCHE = "revisions:recherche";
@@ -27,6 +28,7 @@ export function Palette() {
   const champ = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const { arbre } = useBibliotheque();
+  const etat = useEtatVersLecteur();
   const [saisie, setSaisie] = useState("");
   const [coursId, setCoursId] = useState<number | null>(null);
   const [texte, setTexte] = useState<ResultatTexte[]>([]);
@@ -94,7 +96,8 @@ export function Palette() {
   function ouvrirLigne(ligne: Ligne | undefined) {
     if (!ligne) return;
     dialogue.current?.close();
-    navigate(ligne.lien, { viewTransition: true });
+    // Un résultat dans un chapitre ouvre le lecteur en se souvenant de la page de départ.
+    navigate(ligne.lien, { viewTransition: true, state: ligne.lien.startsWith("/chapitre/") ? etat : undefined });
   }
 
   function clavier(e: React.KeyboardEvent) {

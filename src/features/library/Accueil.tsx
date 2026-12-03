@@ -9,9 +9,11 @@ import { definirOrdre } from "../../db/cours";
 import { ListeTriable, Poignee } from "../../shared/Triable";
 import { chapitresRecents, cheminLisible, tousLesChapitres, type Chapitre, type Cours } from "./arbre";
 import styles from "./Accueil.module.css";
+import { useEtatVersLecteur } from "../reader/origine";
 
 export function Accueil() {
   const { arbre, racine, miniature, recharger } = useBibliotheque();
+  const etat = useEtatVersLecteur();
   const chapitres = tousLesChapitres(arbre);
   const [enCours, ...autresRecents] = chapitresRecents(arbre, 3);
   const aRevoir = chapitres.filter((c) => c.statut === "a_revoir").length;
@@ -47,7 +49,7 @@ export function Accueil() {
           {autresRecents.length > 0 && (
             <div className={styles.recents}>
               {autresRecents.map((c) => (
-                <Link viewTransition key={c.id} to={`/chapitre/${c.id}`} className={styles.recent}>
+                <Link viewTransition key={c.id} to={`/chapitre/${c.id}`} state={etat} className={styles.recent}>
                   <Miniature largeur={40} src={miniature(c)} />
                   <span className={styles.recentTexte}>
                     <strong>{c.titre}</strong>
@@ -147,9 +149,10 @@ function CarteCours({ cours }: { cours: Cours }) {
 
 /** Grande carte « Continuer là où tu t'es arrêté ». */
 function CarteReprise({ chapitre, chemin, couleur, image }: { chapitre: Chapitre; chemin: string; couleur: string; image: string | null }) {
+  const etat = useEtatVersLecteur();
   const pourcentage = chapitre.nbPages ? Math.round((chapitre.dernierePage * 100) / chapitre.nbPages) : 0;
   return (
-    <Link viewTransition to={`/chapitre/${chapitre.id}`} className={`carte ${styles.reprise}`}>
+    <Link viewTransition to={`/chapitre/${chapitre.id}`} state={etat} className={`carte ${styles.reprise}`}>
       <span className={styles.repriseVisuel} style={{ background: couleur }}>
         <span style={{ transform: "rotate(-3deg)", display: "flex" }}>
           <Miniature largeur={100} src={image} />

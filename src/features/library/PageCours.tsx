@@ -10,6 +10,7 @@ import { ListeTriable, Poignee } from "../../shared/Triable";
 import type { Chapitre, SousModule } from "./arbre";
 import { ouvrirImport } from "../importer/Import";
 import styles from "./PageCours.module.css";
+import { useEtatVersLecteur } from "../reader/origine";
 
 export function PageCours() {
   const { id } = useParams();
@@ -130,6 +131,7 @@ function Section({ sm, ouvert }: { sm: SousModule; ouvert: boolean }) {
 }
 
 function LigneChapitre({ c }: { c: Chapitre }) {
+  const etat = useEtatVersLecteur();
   const { recharger, miniature } = useBibliotheque();
   async function basculerFavori() {
     await definirFavori(c.empreinte, !c.favori);
@@ -139,7 +141,7 @@ function LigneChapitre({ c }: { c: Chapitre }) {
     <div className={styles.ligne}>
       <Poignee libelle={c.titre} />
       <Miniature largeur={38} src={miniature(c)} />
-      <Link viewTransition to={`/chapitre/${c.id}`} className={styles.lienChapitre}>
+      <Link viewTransition to={`/chapitre/${c.id}`} state={etat} className={styles.lienChapitre}>
         <strong>{c.titre}</strong>
         <span className="gris">{infoChapitre(c)}</span>
       </Link>

@@ -6,7 +6,9 @@ import { readFile } from "@tauri-apps/plugin-fs";
 import { useBibliotheque } from "../../app/BibliothequeContext";
 import { noterOuverture } from "../../db/progression";
 import { Icone } from "../../shared/ui";
-import { BoutonVoisin, EnteteLecteur, type Position } from "./communs";
+import { BoutonPleinEcran, BoutonVoisin, EnteteLecteur, type Position } from "./communs";
+import type { PleinEcran } from "./pleinEcran";
+import { useEtatVersLecteur } from "./origine";
 import styles from "./Lecteur.module.css";
 
 const TYPES: Record<string, string> = {
@@ -21,10 +23,11 @@ const PAS_ZOOM = 1.1; // chaque clic sur + / − multiplie / divise le zoom par 
 const ZOOM_MIN = 0.1;
 const ZOOM_MAX = 8;
 
-export function VueImage({ position, racine }: { position: Position; racine: string }) {
+export function VueImage({ position, racine, pleinEcran }: { position: Position; racine: string; pleinEcran: PleinEcran }) {
   const { chapitre, precedent, suivant } = position;
   const { recharger } = useBibliotheque();
   const navigate = useNavigate();
+  const etat = useEtatVersLecteur();
   const zone = useRef<HTMLDivElement>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -70,14 +73,14 @@ export function VueImage({ position, racine }: { position: Position; racine: str
         e.preventDefault();
         zoomer(1 / PAS_ZOOM);
       } else if (e.key === "ArrowRight" && suivant) {
-        navigate(`/chapitre/${suivant.id}`, { viewTransition: true });
+        navigate(`/chapitre/${suivant.id}`, { viewTransition: true, state: etat });
       } else if (e.key === "ArrowLeft" && precedent) {
-        navigate(`/chapitre/${precedent.id}`, { viewTransition: true });
+        navigate(`/chapitre/${precedent.id}`, { viewTransition: true, state: etat });
       }
     }
     window.addEventListener("keydown", touche);
     return () => window.removeEventListener("keydown", touche);
-  }, [navigate, precedent, suivant]);
+  }, [navigate, precedent, suivant, etat]);
 
   // Ctrl + molette = zoom (passive: false pour bloquer le zoom de toute la fenêtre).
   useEffect(() => {
@@ -92,7 +95,7 @@ export function VueImage({ position, racine }: { position: Position; racine: str
   }, []);
 
   return (
-    <div className={styles.lecteur}>
+    <div className={`${styles.lecteur} ${pleinEcran.actif ? styles.pleinEcran : ""}`}>
       <div className={styles.avancement} aria-hidden="true" />
       <EnteteLecteur position={position} />
 
@@ -124,7 +127,7 @@ export function VueImage({ position, racine }: { position: Position; racine: str
           )}
         </div>
 
-        <div className={styles.outils} role="toolbar" aria-label="Navigation et zoom">
+        <div className={`${styles.outils} ${pleinEcran.barreVisible ? "" : styles.barreCachee}`} role="toolbar" aria-label="Navigation et zoom">
           <BoutonVoisin voisin={precedent} sens="precedent" />
           <span className={styles.separateur} />
           <button type="button" className="btn btn-icone btn-fantome" aria-label="Zoom arrière" onClick={() => zoomer(1 / PAS_ZOOM)}>
@@ -145,6 +148,7 @@ export function VueImage({ position, racine }: { position: Position; racine: str
           <button type="button" className="btn btn-icone btn-fantome" aria-label="Ajuster à la largeur" onClick={() => setEchelle(zoomLargeur())}>
             <Icone nom="largeur" />
           </button>
+          <BoutonPleinEcran pleinEcran={pleinEcran} />
           <span className={styles.separateur} />
           <BoutonVoisin voisin={suivant} sens="suivant" />
         </div>

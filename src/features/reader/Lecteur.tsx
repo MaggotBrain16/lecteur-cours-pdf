@@ -13,7 +13,8 @@ import { pdfjsLib } from "../../shared/pdf";
 import { Icone } from "../../shared/ui";
 import { situerChapitre } from "../library/arbre";
 import { BarreRecherche } from "./BarreRecherche";
-import { BoutonVoisin, EnteteLecteur, estImage, type Position } from "./communs";
+import { BoutonPleinEcran, BoutonVoisin, EnteteLecteur, estImage, type Position } from "./communs";
+import { usePleinEcran, type PleinEcran } from "./pleinEcran";
 import { VueImage } from "./VueImage";
 import { EventBus, PDFFindController, PDFLinkService, PDFViewer } from "./visionneuse";
 import styles from "./Lecteur.module.css";
@@ -38,6 +39,8 @@ export function Lecteur() {
   const [params] = useSearchParams();
   const { arbre, racine } = useBibliotheque();
   const position = situerChapitre(arbre, Number(id));
+  // Au-dessus du `key` des vues : le plein écran survit au passage d'un chapitre à l'autre.
+  const pleinEcran = usePleinEcran();
 
   if (!position || !racine) {
     return (
@@ -49,7 +52,7 @@ export function Lecteur() {
   }
   // Une image a sa propre vue (pas de pdf.js).
   if (estImage(position.chapitre.cheminRelatif)) {
-    return <VueImage key={position.chapitre.id} position={position} racine={racine} />;
+    return <VueImage key={position.chapitre.id} position={position} racine={racine} pleinEcran={pleinEcran} />;
   }
   // `key` : changer de chapitre recrée entièrement la vue (nouvelle visionneuse, état remis à zéro).
   return (
@@ -57,6 +60,7 @@ export function Lecteur() {
       key={position.chapitre.id}
       position={position}
       racine={racine}
+      pleinEcran={pleinEcran}
       pageDemandee={Number(params.get("page")) || null}
       termeDemande={params.get("q")}
     />
@@ -68,9 +72,10 @@ interface Props {
   racine: string;
   pageDemandee: number | null;
   termeDemande: string | null;
+  pleinEcran: PleinEcran;
 }
 
-function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
+function VueLecteur({ position, racine, pageDemandee, termeDemande, pleinEcran }: Props) {
   const { chapitre, precedent, suivant } = position;
   const { recharger } = useBibliotheque();
 
@@ -256,7 +261,7 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
   }
 
   return (
-    <div className={styles.lecteur}>
+    <div className={`${styles.lecteur} ${pleinEcran.actif ? styles.pleinEcran : ""}`}>
       {/* Fine barre d'avancement dans le chapitre. */}
       <div className={styles.avancement} aria-hidden="true">
         <span style={{ width: nbPages && page ? `${(page * 100) / nbPages}%` : 0 }} />
@@ -296,7 +301,7 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
           <div className="pdfViewer" />
         </div>
 
-        <div className={styles.outils} role="toolbar" aria-label="Navigation et zoom">
+        <div className={`${styles.outils} ${pleinEcran.barreVisible ? "" : styles.barreCachee}`} role="toolbar" aria-label="Navigation et zoom">
           <BoutonVoisin voisin={precedent} sens="precedent" />
           <span className={styles.separateur} />
           <button type="button" className="btn btn-icone btn-fantome" aria-label="Zoom arrière" onClick={() => visionneuse.current?.decreaseScale()}>
@@ -334,6 +339,7 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande }: Props) {
               <Icone nom="deuxPages" />
             </button>
           )}
+          <BoutonPleinEcran pleinEcran={pleinEcran} />
           <span className={styles.separateur} />
           <form onSubmit={allerPage} className={styles.page}>
             <label htmlFor="page" className="gris">Page</label>
