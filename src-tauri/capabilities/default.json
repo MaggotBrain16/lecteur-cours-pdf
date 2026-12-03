@@ -8,6 +8,8 @@
   "permissions": [
     "core:default",
     "core:window:allow-set-fullscreen",
+    "updater:default",
+    "process:allow-restart",
     "sql:default",
     "sql:allow-execute",
     "dialog:allow-open",

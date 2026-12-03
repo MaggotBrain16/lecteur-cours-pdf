@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Révisions",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "identifier": "com.revisions.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -51,6 +51,18 @@
         ],
         "installMode": "currentUser",
         "displayLanguageSelector": false
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlFQjUzOTlGRkJGRUVBQzYKUldURzZ2Nzduem0xbnZpWFVoeE1ab3c5R21lTkhFcUljZEk2N3B4TCswVlBRcTlwYmdkNStuZ3kK",
+      "endpoints": [
+        "https://github.com/MaggotBrain16/lecteur-cours-pdf/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

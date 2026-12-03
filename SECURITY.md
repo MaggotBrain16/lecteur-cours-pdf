@@ -16,6 +16,9 @@ plutôt qu'une issue publique.
     le code si tu l'as montré à quelqu'un.
 - **PDF.** pdf.js à jour (v6, sans `eval`) et CSP stricte sans `unsafe-eval` : un PDF ne peut pas exécuter de code.
 - **Fichiers.** L'app ne peut écrire que dans son dossier de miniatures (permissions Tauri).
+- **Mises à jour.** Téléchargées depuis les releases GitHub en HTTPS et signées (minisign) : l'app vérifie la
+  signature avec la clé publique de `tauri.conf.json` avant d'installer. La clé privée est un secret du dépôt
+  (`TAURI_SIGNING_PRIVATE_KEY`), jamais dans le code.
 
 ## Audit des dépendances
 

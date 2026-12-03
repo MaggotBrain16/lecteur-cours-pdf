@@ -1,4 +1,4 @@
-// Réglages : dossier des cours, recherche dans le texte (ré-indexer), apparence (thème, couleur de chaque cours).
+// Réglages : dossier des cours, téléphone, mises à jour, recherche dans le texte (ré-indexer), apparence.
 import { useEffect, useState } from "react";
 import { BarreHaut } from "../../app/Layout";
 import { useBibliotheque } from "../../app/BibliothequeContext";
@@ -9,6 +9,7 @@ import { COULEURS_COURS } from "../../shared/couleurs";
 import { Icone, Piste } from "../../shared/ui";
 import { tousLesChapitres } from "../library/arbre";
 import { SectionTelephone } from "../partage/SectionTelephone";
+import { SectionMisesAJour } from "./SectionMisesAJour";
 import styles from "./Reglages.module.css";
 
 const THEMES: { valeur: Theme; libelle: string }[] = [
@@ -60,6 +61,8 @@ export function Reglages() {
         </section>
 
         <SectionTelephone />
+
+        <SectionMisesAJour />
 
         <section className={`carte ${styles.bloc}`} aria-labelledby="r-index">
           <div>

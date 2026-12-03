@@ -43,8 +43,12 @@ jobs:
         run: cargo test
 
       # En cas d'échec, la fin du journal est publiée en annotation (lisible sans ouvrir les logs).
+      # Signature des mises à jour : clé privée dans le secret du dépôt (Settings › Secrets › Actions).
       - name: Installeur NSIS
         shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         run: |
           set -o pipefail
           if ! npx tauri build 2>&1 | tee build.log; then
@@ -63,13 +67,41 @@ jobs:
           $nom = "Revisions_${version}_x64-setup.exe"
           Copy-Item $source.FullName $nom
           "fichier=$nom" >> $env:GITHUB_OUTPUT
+          "signature=$($source.FullName).sig" >> $env:GITHUB_OUTPUT
+
+      # latest.json : ce que l'app lit dans Réglages › Mises à jour (version, nouveautés, lien, signature).
+      - name: Manifeste de mise à jour
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne "v$version") {
+            Write-Output "::error title=Version::Le tag ${{ github.ref_name }} ne correspond pas à la version $version de package.json"
+            exit 1
+          }
+          # Nouveautés : la section de cette version dans le CHANGELOG, sans son titre.
+          $changelog = Get-Content CHANGELOG.md -Raw -Encoding utf8
+          $section = [regex]::Match($changelog, "(?ms)^## \[$([regex]::Escape($version))\][^\n]*\n(.*?)(?=^## \[|\z)")
+          $notes = if ($section.Success) { $section.Groups[1].Value.Trim() } else { "" }
+          [ordered]@{
+            version   = $version
+            notes     = $notes
+            pub_date  = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+            platforms = [ordered]@{
+              "windows-x86_64" = [ordered]@{
+                signature = (Get-Content "${{ steps.installeur.outputs.signature }}" -Raw).Trim()
+                url       = "https://github.com/${{ github.repository }}/releases/download/v$version/${{ steps.installeur.outputs.fichier }}"
+              }
+            }
+          } | ConvertTo-Json -Depth 5 | Out-File latest.json -Encoding utf8NoBOM
 
       - name: Release GitHub
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           name: Révisions ${{ github.ref_name }}
-          files: ${{ steps.installeur.outputs.fichier }}
+          files: |
+            ${{ steps.installeur.outputs.fichier }}
+            latest.json
           body: |
             Installeur Windows : **${{ steps.installeur.outputs.fichier }}** (voir le README pour l'avertissement SmartScreen).
             Détail des changements : [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md).
@@ -82,4 +114,5 @@ jobs:
           name: installeur-windows
           path: |
             ${{ steps.installeur.outputs.fichier }}
+            latest.json
             src-tauri/Cargo.lock

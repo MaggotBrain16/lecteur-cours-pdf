@@ -3,6 +3,23 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon
 [SemVer](https://semver.org/lang/fr/).
 
+## [1.2.0] — 2026-12-03
+
+### Ajouté
+- Mises à jour depuis l'app (Réglages › Mises à jour) : recherche d'une nouvelle version, nouveautés, installation
+  et redémarrage en un clic. Les mises à jour sont signées : l'app refuse un fichier qui ne vient pas du projet.
+- Mode lecture plein écran (bouton de la barre d'outils ou F11, Échap pour sortir) : sans en-tête, barre d'outils
+  effacée quand la souris ne bouge plus.
+
+### Corrigé
+- Recherche dans un chapitre : le surlignage tombe désormais exactement sur le mot trouvé.
+- Le bouton retour du lecteur ramène à la page d'où le chapitre a été ouvert (« À revoir », Favoris, accueil…).
+
+### Sécurité
+- Partage Wi-Fi : code comparé en temps constant, 16 requêtes simultanées au plus.
+- SQLite corrigé (RUSTSEC-2026-0459) via tauri-plugin-sql 2.7 ; dépendances à jour, audit npm et cargo
+  automatique chaque semaine (voir SECURITY.md).
+
 ## [1.1.0] — 2026-12-03
 
 ### Ajouté
