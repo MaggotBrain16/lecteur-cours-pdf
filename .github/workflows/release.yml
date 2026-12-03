@@ -42,8 +42,16 @@ jobs:
         working-directory: src-tauri
         run: cargo test
 
+      # En cas d'échec, la fin du journal est publiée en annotation (lisible sans ouvrir les logs).
       - name: Installeur NSIS
-        run: npx tauri build
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! npx tauri build 2>&1 | tee build.log; then
+            fin=$(grep -v 'Compiling ' build.log | tail -n 40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Installeur NSIS::$fin"
+            exit 1
+          fi
 
       # Nom sans accent (comme la v1.0.0) : le lien « latest/download » du README reste stable.
       - name: Renommer l'installeur
