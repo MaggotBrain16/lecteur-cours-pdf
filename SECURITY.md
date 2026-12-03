@@ -20,9 +20,4 @@ plutôt qu'une issue publique.
 ## Audit des dépendances
 
 Le workflow `Sécurité` lance `npm audit` et `cargo audit` à chaque push et chaque lundi, et Dependabot propose les
-mises à jour. Avis Rust ignorés, faute de correctif applicable :
-
-| Avis | Pourquoi il est ignoré |
-|------|------------------------|
-| RUSTSEC-2023-0071 (`rsa`) | Tiré par le pilote MySQL de sqlx, jamais utilisé (l'app n'utilise que SQLite). |
-| RUSTSEC-2024-0429 (`glib`) | Utilisé seulement sous Linux ; l'app est livrée pour Windows. |
+mises à jour. Aucun avis n'est ignoré.
