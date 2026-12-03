@@ -2,13 +2,15 @@
 // Les commandes sont de fines enveloppes : la logique est dans les modules (scan…), testables seuls.
 
 mod import;
+mod partage;
 mod scan;
 
 use import::ImportResultat;
+use partage::{EtatPartage, InfoPartage};
 use scan::{FichierConnu, ScanResultat};
 use serde::Serialize;
 use std::path::PathBuf;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_fs::FsExt;
 
 /// Message envoyé au front pendant le scan, pour la barre de progression.
@@ -54,6 +56,18 @@ fn allow_root(app: AppHandle, racine: String) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/// Active le partage Wi-Fi du dossier `racine` avec l'app mobile (lecture seule, protégé par `code`).
+/// Rappeler la commande redémarre le serveur (changement de dossier ou de code).
+#[tauri::command]
+fn demarrer_partage(etat: State<EtatPartage>, racine: String, code: String) -> Result<InfoPartage, String> {
+    etat.demarrer(PathBuf::from(racine), code)
+}
+
+#[tauri::command]
+fn arreter_partage(etat: State<EtatPartage>) {
+    etat.arreter();
+}
+
 /// Nom de la base, identique côté front (`src/db/client.ts`). Le fichier est créé dans le dossier de données de l'app.
 const BASE: &str = "sqlite:revisions.db";
 
@@ -78,7 +92,8 @@ pub fn run() {
                 .add_migrations(BASE, migrations())
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![scan_root, import_pdfs, allow_root])
+        .manage(EtatPartage::default())
+        .invoke_handler(tauri::generate_handler![scan_root, import_pdfs, allow_root, demarrer_partage, arreter_partage])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de l'application Tauri");
 }

@@ -8,6 +8,7 @@ import { compterIndexation } from "../../db/texte";
 import { COULEURS_COURS } from "../../shared/couleurs";
 import { Icone, Piste } from "../../shared/ui";
 import { tousLesChapitres } from "../library/arbre";
+import { SectionTelephone } from "../partage/SectionTelephone";
 import styles from "./Reglages.module.css";
 
 const THEMES: { valeur: Theme; libelle: string }[] = [
@@ -57,6 +58,8 @@ export function Reglages() {
             </button>
           </div>
         </section>
+
+        <SectionTelephone />
 
         <section className={`carte ${styles.bloc}`} aria-labelledby="r-index">
           <div>

@@ -11,6 +11,7 @@ import { indexerEnAttente } from "../features/search/indexeur";
 import { dossierMiniatures, effacerMiniatures, urlMiniature } from "../features/search/miniatures";
 import { fileUnique } from "../shared/fileUnique";
 import { demarrerSynchro } from "../features/sync/synchro";
+import { relancerSiActif } from "../features/partage/partage";
 import { useTheme, type Theme } from "./theme";
 
 export type EtatApp = "chargement" | "sans-dossier" | "introuvable" | "pret";
@@ -125,6 +126,8 @@ export function BibliothequeProvider({ children }: { children: ReactNode }) {
         if (annule) return stop(); // le composant a changé de dossier entre-temps
         arreter = stop;
         setEtat("pret");
+        // Partage Wi-Fi avec le téléphone : relancé s'il était actif (un échec n'empêche pas d'utiliser l'app).
+        relancerSiActif(racine).catch(() => {});
       })
       .catch(() => setEtat("introuvable"));
     return () => {

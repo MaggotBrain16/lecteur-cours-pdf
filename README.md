@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MaggotBrain16/lecteur-cours-pdf/releases/latest/download/Revisions_1.0.0_x64-setup.exe"><strong>⬇ Télécharger pour Windows (v1.0.0)</strong></a>
+  <a href="https://github.com/MaggotBrain16/lecteur-cours-pdf/releases/latest/download/Revisions_1.1.0_x64-setup.exe"><strong>⬇ Télécharger pour Windows (v1.1.0)</strong></a>
   ·
   <a href="https://github.com/MaggotBrain16/lecteur-cours-pdf/releases">Toutes les versions</a>
   ·
@@ -22,7 +22,7 @@
 
 ## Installer
 
-1. Télécharge **`Revisions_1.0.0_x64-setup.exe`** depuis la [page Releases](https://github.com/MaggotBrain16/lecteur-cours-pdf/releases/latest).
+1. Télécharge **`Revisions_1.1.0_x64-setup.exe`** depuis la [page Releases](https://github.com/MaggotBrain16/lecteur-cours-pdf/releases/latest).
 2. Lance-le. L'installation se fait pour ton compte Windows uniquement : aucun droit administrateur n'est demandé.
 3. Windows peut afficher **« Windows a protégé votre ordinateur »** : l'installeur n'est pas signé par un certificat
    payant, ce qui est normal pour un projet étudiant. Clique sur **Informations complémentaires**, puis
@@ -43,6 +43,7 @@ Pour désinstaller : *Paramètres Windows › Applications › Révisions › D�
 | **Lecteur** | PDF net (même avec la mise à l'échelle Windows), zoom, deux pages côte à côte, aller à une page, Ctrl+F, dernière page mémorisée. Images PNG, JPEG, WebP, GIF, BMP. |
 | **Recherche** | Ctrl+K : titres et **texte des PDF**, avec l'extrait et la page ; un clic ouvre le chapitre à la bonne page. |
 | **Import** | Glisse des fichiers sur la fenêtre ou clique sur *Importer* : ils sont copiés dans le bon dossier, sans jamais rien écraser. |
+| **Téléphone** | Réglages › Téléphone : partage Wi-Fi (lecture seule, protégé par un code) avec l'app mobile Révisions, qui récupère tes cours en scannant un QR code. |
 | **Confort** | Thème clair / sombre / Windows, réordonnancement par glisser-déposer (souris ou clavier), fenêtre redimensionnable, navigation au clavier. |
 
 Le détail est dans le **[guide d'utilisation](docs/GUIDE-UTILISATEUR.md)**.

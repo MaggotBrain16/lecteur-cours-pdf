@@ -1,0 +1,75 @@
+# Construit l'installeur Windows et publie la release GitHub à chaque tag « vX.Y.Z ».
+# Rien à installer sur son PC : Rust, Node et les outils Visual Studio sont fournis par GitHub.
+#   git tag v1.1.0 && git push origin v1.1.0
+name: Release Windows
+
+on:
+  push:
+    tags: ["v*"]
+    # Branche de fonctionnalité : installeur de test dans l'onglet Actions, sans release.
+    branches: ["feat/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # créer la release et y déposer l'installeur
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Dépendances front
+        run: npm ci
+
+      - name: Tests front + types
+        run: |
+          npm test
+          npx tsc --noEmit
+
+      - name: Tests Rust
+        working-directory: src-tauri
+        run: cargo test
+
+      - name: Installeur NSIS
+        run: npx tauri build
+
+      # Nom sans accent (comme la v1.0.0) : le lien « latest/download » du README reste stable.
+      - name: Renommer l'installeur
+        id: installeur
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          $source = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          $nom = "Revisions_${version}_x64-setup.exe"
+          Copy-Item $source.FullName $nom
+          "fichier=$nom" >> $env:GITHUB_OUTPUT
+
+      - name: Release GitHub
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Révisions ${{ github.ref_name }}
+          files: ${{ steps.installeur.outputs.fichier }}
+          body: |
+            Installeur Windows : **${{ steps.installeur.outputs.fichier }}** (voir le README pour l'avertissement SmartScreen).
+            Détail des changements : [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md).
+
+      # Branche ou lancement manuel (sans tag) : l'installeur est téléchargeable dans l'onglet Actions.
+      - name: Artefact
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: installeur-windows
+          path: ${{ steps.installeur.outputs.fichier }}

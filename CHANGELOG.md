@@ -3,6 +3,14 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon
 [SemVer](https://semver.org/lang/fr/).
 
+## [1.1.0] — 2026-12-03
+
+### Ajouté
+- Partage Wi-Fi avec l'app mobile Révisions (Réglages › Téléphone) : QR code de connexion, code d'accès
+  aléatoire (modifiable), lecture seule ; les fichiers sont servis par empreinte, jamais par chemin. Le partage
+  redémarre tout seul au lancement s'il était actif.
+- Construction de l'installeur Windows par GitHub Actions à chaque tag `v*`.
+
 ## [1.0.0] — 2026-11-30
 
 Première version.

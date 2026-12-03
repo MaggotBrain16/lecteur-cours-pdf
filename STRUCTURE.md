@@ -53,6 +53,9 @@ MY_COURSES/
 │   │   │   ├── requete.ts        Requête FTS5 sûre, recherche dans les titres, découpage des extraits (pur, testé)
 │   │   │   ├── indexeur.ts       Indexation en tâche de fond : texte page par page (FTS5) + miniature
 │   │   │   └── miniatures.ts     Miniatures WebP de la page 1 (dossier de données de l'app, protocole asset)
+│   │   ├── partage/              Partage Wi-Fi avec l'app mobile
+│   │   │   ├── partage.ts        Démarrage / arrêt du serveur Rust, code d'accès mémorisé, contenu du QR code
+│   │   │   └── SectionTelephone.tsx Réglages › Téléphone : activer, QR code, changer le code
 │   │   ├── settings/Reglages.tsx Dossier, ré-indexation, thème, couleur des cours
 │   │   └── sync/                 Synchronisation dossier ↔ base
 │   │       ├── types.ts          Types échangés avec la commande Rust scan_root
@@ -74,6 +77,7 @@ MY_COURSES/
     └── src/
         ├── main.rs               Lance l'application (ne contient que l'appel à lib.rs)
         ├── lib.rs                Enregistre les plugins et les commandes Tauri (scan_root, import_pdfs, allow_root)
+        ├── partage.rs            Serveur HTTP du partage Wi-Fi (tiny_http) : manifeste + fichiers par empreinte (+ test)
         ├── import.rs             Copie des PDF importés : noms vérifiés, jamais d'écrasement (+ tests)
         └── scan.rs               Parcours du dossier racine + empreintes BLAKE3 (+ tests unitaires)
 ```

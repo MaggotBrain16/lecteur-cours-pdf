@@ -2,7 +2,7 @@
 import { db } from "./client";
 
 /** Clés connues : le typage empêche les fautes de frappe. */
-export type CleParametre = "racine" | "theme" | "double_page";
+export type CleParametre = "racine" | "theme" | "double_page" | "partage_actif" | "partage_code";
 
 /** Valeur du réglage, ou `null` s'il n'a jamais été enregistré. */
 export async function lireParametre(cle: CleParametre): Promise<string | null> {
