@@ -7,7 +7,7 @@ on:
   push:
     tags: ["v*"]
     # Branche de fonctionnalité : installeur de test dans l'onglet Actions, sans release.
-    branches: ["feat/**"]
+    branches: ["feat/**", "fix/**", "chore/**"]
   workflow_dispatch:
 
 permissions:
@@ -72,4 +72,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: installeur-windows
-          path: ${{ steps.installeur.outputs.fichier }}
+          path: |
+            ${{ steps.installeur.outputs.fichier }}
+            src-tauri/Cargo.lock

@@ -14,12 +14,16 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use tiny_http::{Header, Request, Response, Server};
 
 /// Port fixe : le téléphone garde la même adresse d'une session à l'autre.
 pub const PORT: u16 = 47823;
+
+/// Requêtes traitées en même temps, au plus : un appareil du réseau ne peut pas saturer le PC de fils.
+const REQUETES_MAX: usize = 16;
 
 /// Ce que Réglages affiche (et met dans le QR code).
 #[derive(Debug, Clone, Serialize)]
@@ -52,14 +56,24 @@ impl EtatPartage {
 
         let catalogue = Arc::new(Mutex::new(Catalogue::default()));
         let code_attendu = code.clone();
+        let en_cours = Arc::new(AtomicUsize::new(0));
         thread::spawn(move || {
             // S'arrête quand `unblock()` est appelé (voir `arreter`).
             for requete in serveur.incoming_requests() {
+                if en_cours.fetch_add(1, Ordering::SeqCst) >= REQUETES_MAX {
+                    en_cours.fetch_sub(1, Ordering::SeqCst);
+                    let _ = requete.respond(texte(503, "PC occupé, réessaie dans un instant"));
+                    continue;
+                }
                 let racine = racine.clone();
                 let catalogue = catalogue.clone();
                 let code = code_attendu.clone();
+                let en_cours = en_cours.clone();
                 // Un fil par requête : un gros téléchargement ne bloque pas les autres.
-                thread::spawn(move || repondre(requete, &racine, &code, &catalogue));
+                thread::spawn(move || {
+                    repondre(requete, &racine, &code, &catalogue);
+                    en_cours.fetch_sub(1, Ordering::SeqCst);
+                });
             }
         });
 
@@ -95,7 +109,7 @@ fn repondre(requete: Request, racine: &Path, code: &str, catalogue: &Mutex<Catal
     let autorise = requete
         .headers()
         .iter()
-        .any(|h| h.field.equiv("X-Code") && h.value.as_str() == code);
+        .any(|h| h.field.equiv("X-Code") && egaux_en_temps_constant(h.value.as_str().as_bytes(), code.as_bytes()));
     if !autorise {
         let _ = requete.respond(texte(401, "Code de partage invalide"));
         return;
@@ -115,6 +129,12 @@ fn repondre(requete: Request, racine: &Path, code: &str, catalogue: &Mutex<Catal
     };
     // Le téléphone a coupé la connexion : rien à faire.
     let _ = resultat;
+}
+
+/// Comparaison du code qui prend le même temps quel que soit le premier caractère faux : le temps de réponse ne
+/// renseigne pas sur le code.
+fn egaux_en_temps_constant(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).fold(0u8, |diff, (x, y)| diff | (x ^ y)) == 0
 }
 
 /// Rescanne le dossier (les empreintes des fichiers inchangés sont réutilisées) et met le catalogue à jour.
@@ -192,6 +212,8 @@ mod tests {
         etat.demarrer(d.path().to_path_buf(), "secret".into()).unwrap();
 
         assert_eq!(get("/api/info", "mauvais").0, 401);
+        assert_eq!(get("/api/info", "secreT").0, 401);
+        assert_eq!(get("/api/info", "secret").0, 200);
         let (statut, corps) = get("/api/manifeste", "secret");
         assert_eq!(statut, 200);
         assert!(corps.contains("\"cheminRelatif\":\"SQL/M1/a.pdf\""));

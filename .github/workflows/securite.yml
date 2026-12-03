@@ -1,0 +1,36 @@
+# Audit des dépendances (npm et Rust) à chaque push et chaque lundi : signale les failles connues.
+name: Sécurité
+
+on:
+  push:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm audit --omit=dev
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      # Avis ignorés (aucun correctif possible ou code jamais exécuté sous Windows) : voir SECURITY.md.
+      - name: cargo audit
+        working-directory: src-tauri
+        run: >-
+          cargo audit
+          --ignore RUSTSEC-2023-0071
+          --ignore RUSTSEC-2024-0429
