@@ -109,7 +109,7 @@ jobs:
       # Branche ou lancement manuel (sans tag) : l'installeur est téléchargeable dans l'onglet Actions.
       - name: Artefact
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: installeur-windows
           path: |
