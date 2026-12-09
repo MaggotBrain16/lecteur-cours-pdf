@@ -1,26 +1,74 @@
 // Outils purs de la recherche (testés dans requete.test.ts) :
-// requête FTS5 sûre, recherche dans les titres, découpage des extraits surlignés.
+// lecture de la saisie, requête FTS5 sûre, recherche dans les titres et les notes, extraits surlignés.
+//
+// Syntaxe de la saisie (identique sur le PC et le téléphone) :
+//   clé prim           → les deux mots, chacun au début d'un mot (« prim » trouve « primaire », pas « déprime ») ;
+//   "clé primaire"     → l'expression exacte ;
+//   -index             → sans le mot « index ».
 import type { Chapitre, Cours } from "../library/arbre";
+import type { Note } from "../sync/echange";
 
 /** Minuscules et sans accents : « Clé » → « cle ». */
 export function normaliser(texte: string): string {
-  return texte.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  // Accents combinants U+0300–U+036F (\p{Diacritic} n'est pas fiable sous Hermes, le moteur JS du téléphone).
+  return texte.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+/** Mots d'un texte déjà normalisé (lettres et chiffres). */
+const motsDe = (t: string) => t.split(/[^a-z0-9œæ]+/).filter(Boolean);
+
+/** La saisie découpée : mots (cherchés en début de mot), expressions exactes, mots exclus. */
+export interface Saisie {
+  mots: string[];
+  expressions: string[];
+  exclus: string[];
+}
+
+export function analyserSaisie(saisie: string): Saisie {
+  const resultat: Saisie = { mots: [], expressions: [], exclus: [] };
+  // « "une expression" », « -mot » ou « mot » ; un guillemet seul (pas encore fermé) reste dans le mot.
+  for (const [, moins, expression, mot] of saisie.matchAll(/(-?)(?:"([^"]+)"|(\S+))/g)) {
+    const texte = (expression ?? mot).replace(/"/g, "").trim();
+    if (!texte) continue;
+    if (moins) resultat.exclus.push(texte);
+    else if (expression !== undefined && texte.includes(" ")) resultat.expressions.push(texte.replace(/\s+/g, " "));
+    else resultat.mots.push(texte);
+  }
+  return resultat;
 }
 
 /**
- * Transforme la saisie en requête FTS5 qui ne peut pas être mal interprétée :
- * chaque mot est mis entre guillemets (les caractères spéciaux * - : ( ) deviennent du texte)
- * et suivi de * pour trouver aussi les mots qui commencent ainsi (recherche pendant la frappe).
- * Tous les mots doivent être présents (ET implicite). Renvoie null si la saisie est vide.
- *   « clé prim » → "clé"* "prim"*
+ * Transforme la saisie en requête FTS5 qui ne peut pas être mal interprétée : chaque mot est mis entre guillemets
+ * (les caractères spéciaux * - : ( ) deviennent du texte) et suivi de * (début de mot, recherche pendant la frappe) ;
+ * une expression exacte reste entière, sans * ; un mot exclu devient « NOT ».
+ * Renvoie null s'il n'y a rien à chercher (vide, ou seulement des exclusions).
+ *   « clé prim » → "clé"* "prim"*      « "clé primaire" -index » → "clé primaire" NOT "index"*
  */
 export function requeteFts(saisie: string): string | null {
-  const mots = saisie
-    .split(/\s+/)
-    .map((m) => m.replace(/"/g, "")) // un guillemet dans un mot fermerait la chaîne FTS5
-    .filter((m) => m.length > 0);
-  return mots.length ? mots.map((m) => `"${m}"*`).join(" ") : null;
+  const { mots, expressions, exclus } = analyserSaisie(saisie);
+  const positifs = [...expressions.map((e) => `"${e}"`), ...mots.map((m) => `"${m}"*`)];
+  if (!positifs.length) return null;
+  return [positifs.join(" "), ...exclus.map((m) => `NOT "${m}"*`)].join(" ");
 }
+
+/**
+ * Test d'un texte (titre, note) contre la saisie, insensible aux accents. Renvoie un score (plus petit = meilleur)
+ * ou null si le texte ne correspond pas : 0 si le texte commence par le premier mot cherché, 1 sinon.
+ */
+export function correspondance(saisie: Saisie, texte: string): number | null {
+  const t = normaliser(texte);
+  const mots = motsDe(t);
+  const debutDeMot = (m: string) => mots.some((x) => x.startsWith(normaliser(m)));
+  const plat = ` ${mots.join(" ")} `;
+  if (!saisie.mots.every(debutDeMot)) return null;
+  if (!saisie.expressions.every((e) => plat.includes(` ${motsDe(normaliser(e)).join(" ")} `))) return null;
+  if (saisie.exclus.some(debutDeMot)) return null;
+  const premier = saisie.expressions[0] ?? saisie.mots[0];
+  return premier && t.startsWith(normaliser(premier)) ? 0 : 1;
+}
+
+/** Saisie vide (rien de positif à chercher). */
+const vide = (s: Saisie) => !s.mots.length && !s.expressions.length;
 
 export interface ResultatTitre {
   type: "cours" | "sous-module" | "chapitre";
@@ -39,29 +87,48 @@ export function chercherTitres(
   lienChapitre: (c: Chapitre) => string = (c) => `/chapitre/${c.id}`,
   max = 8,
 ): ResultatTitre[] {
-  const mots = normaliser(saisie).split(/\s+/).filter(Boolean);
-  if (!mots.length) return [];
-  const correspond = (texte: string) => {
-    const t = normaliser(texte);
-    return mots.every((m) => t.includes(m));
-  };
+  const analyse = analyserSaisie(saisie);
+  if (vide(analyse)) return [];
+  const resultats: (ResultatTitre & { score: number })[] = [];
+  const correspond = (texte: string) => correspondance(analyse, texte);
+  const ajouter = (r: ResultatTitre, score: number | null) => score !== null && resultats.push({ ...r, score });
 
-  const resultats: ResultatTitre[] = [];
   for (const cours of arbre) {
     if (coursId !== null && cours.id !== coursId) continue;
-    if (correspond(cours.libelle)) resultats.push({ type: "cours", libelle: cours.libelle, chemin: "", lien: `/cours/${cours.id}` });
+    ajouter({ type: "cours", libelle: cours.libelle, chemin: "", lien: `/cours/${cours.id}` }, correspond(cours.libelle));
     for (const sm of cours.sousModules) {
-      if (!sm.nonClasse && correspond(sm.libelle)) {
-        resultats.push({ type: "sous-module", libelle: sm.libelle, chemin: cours.libelle, lien: `/cours/${cours.id}#sm-${sm.id}` });
+      if (!sm.nonClasse) {
+        ajouter(
+          { type: "sous-module", libelle: sm.libelle, chemin: cours.libelle, lien: `/cours/${cours.id}#sm-${sm.id}` },
+          correspond(sm.libelle),
+        );
       }
       for (const c of sm.chapitres) {
-        if (correspond(c.titre)) {
-          resultats.push({ type: "chapitre", libelle: c.titre, chemin: `${cours.libelle} › ${sm.libelle}`, lien: lienChapitre(c) });
-        }
+        ajouter(
+          { type: "chapitre", libelle: c.titre, chemin: `${cours.libelle} › ${sm.libelle}`, lien: lienChapitre(c) },
+          correspond(c.titre),
+        );
       }
     }
   }
-  return resultats.slice(0, max);
+  // Les titres qui commencent par la recherche d'abord ; sinon l'ordre de la bibliothèque (tri stable).
+  return resultats
+    .sort((a, b) => a.score - b.score)
+    .slice(0, max)
+    .map(({ score: _score, ...r }) => r);
+}
+
+/** Notes qui correspondent à la saisie (suppressions exclues), les meilleures d'abord. */
+export function chercherNotes(notes: Note[], saisie: string, max = 8): Note[] {
+  const analyse = analyserSaisie(saisie);
+  if (vide(analyse)) return [];
+  return notes
+    .filter((n) => !n.supprime)
+    .map((n) => ({ n, score: correspondance(analyse, n.texte) }))
+    .filter((x): x is { n: Note; score: number } => x.score !== null)
+    .sort((a, b) => a.score - b.score || b.n.modifieLe - a.n.modifieLe)
+    .slice(0, max)
+    .map((x) => x.n);
 }
 
 /** Marqueurs de début / fin de surlignage placés par snippet() (caractères invisibles, absents des PDF). */

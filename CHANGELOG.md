@@ -10,6 +10,15 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; ve
   (cours « … mobile », module par numéro, fiche par nom). Une seule ligne, deux versions : statut et favori partagés,
   bascule PC / Mobile dans le lecteur. Une fiche mobile sans équivalent s’affiche comme fiche « mobile seulement ».
 - Réglages › Fiches affichées : les deux, fiches PC ou fiches mobiles.
+- Notes sur les fiches : bouton « Notes » du lecteur (plusieurs notes par fiche, modifiables), retrouvées par la
+  recherche et synchronisées avec le téléphone.
+- Ranger une fiche dans un autre cours ou module (bouton dossier sur la page d'un cours), y compris dans un nouveau
+  dossier : le fichier est déplacé sur le disque avec sa version mobile ; statut, favori et notes le suivent.
+- Téléphone → PC : l'ordre choisi, les notes et les rangements faits sur le téléphone arrivent sur le PC.
+
+### Modifié
+- Recherche plus précise : les mots cherchés doivent commencer un mot (« vue » ne trouve plus « revue »),
+  "expression exacte" entre guillemets, -mot pour exclure ; les titres qui commencent par la recherche d'abord.
 
 ### Sécurité
 - serde_json 1.0.157 : corrige RUSTSEC-2026-0649, RUSTSEC-2026-0650 et RUSTSEC-2026-0659.

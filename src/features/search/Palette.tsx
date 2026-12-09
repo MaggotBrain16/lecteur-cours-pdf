@@ -1,12 +1,15 @@
-// Palette de recherche (Ctrl+K) : titres de cours / sous-modules / chapitres, puis texte des PDF.
+// Palette de recherche (Ctrl+K) : titres de cours / sous-modules / chapitres, notes, puis texte des PDF.
+// Syntaxe : "expression exacte", -mot pour exclure (voir requete.ts).
 // Accessibilité : <dialog> natif (focus piégé, Échap ferme), champ « combobox » + liste « listbox ».
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useBibliotheque } from "../../app/BibliothequeContext";
 import { chercherTexte, type ResultatTexte } from "../../db/recherche";
+import { toutesLesNotes } from "../../db/notes";
+import type { Note } from "../sync/echange";
 import { Icone } from "../../shared/ui";
-import { cheminLisible, situerChapitre } from "../library/arbre";
-import { chercherTitres, decouperExtrait, requeteFts } from "./requete";
+import { cheminLisible, situerChapitre, tousLesChapitres } from "../library/arbre";
+import { chercherNotes, chercherTitres, decouperExtrait, requeteFts } from "./requete";
 import styles from "./Palette.module.css";
 import { useEtatVersLecteur } from "../reader/origine";
 
@@ -27,7 +30,8 @@ export function Palette() {
   const dialogue = useRef<HTMLDialogElement>(null);
   const champ = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-  const { arbre, modeAffichage, lienChapitre } = useBibliotheque();
+  const { arbre, arbreComplet, modeAffichage, lienChapitre } = useBibliotheque();
+  const [notes, setNotes] = useState<Note[]>([]);
   const etat = useEtatVersLecteur();
   const [saisie, setSaisie] = useState("");
   const [coursId, setCoursId] = useState<number | null>(null);
@@ -37,6 +41,7 @@ export function Palette() {
   // Ouverture : Ctrl+K partout dans l'app, ou l'événement OUVRIR_RECHERCHE.
   useEffect(() => {
     const ouvrir = () => {
+      void toutesLesNotes().then(setNotes); // relues à chaque ouverture : peu nombreuses, toujours à jour
       if (!dialogue.current?.open) dialogue.current?.showModal();
       // La recherche précédente reste, sélectionnée : taper la remplace, Entrée la rouvre.
       champ.current?.select();
@@ -91,7 +96,15 @@ export function Palette() {
       extrait: r.extrait,
     }];
   });
-  const toutes = [...titres, ...passages];
+  const lignesNotes: Ligne[] = useMemo(() => {
+    const parEmpreinte = new Map(tousLesChapitres(arbreComplet).map((c) => [c.empreinte, c]));
+    return chercherNotes(notes, saisie).flatMap((n) => {
+      const c = parEmpreinte.get(n.empreinte);
+      if (!c || (coursId !== null && c.coursId !== coursId)) return [];
+      return [{ cle: `note-${n.id}`, lien: lienChapitre(c), titre: c.titre, chemin: cheminLisible(arbreComplet, c), extrait: n.texte.slice(0, 160) }];
+    });
+  }, [notes, saisie, coursId, arbreComplet, lienChapitre]);
+  const toutes = [...titres, ...lignesNotes, ...passages];
 
   // Nouvelle recherche → on resélectionne le premier résultat.
   useEffect(() => setActif(0), [saisie, coursId]);
@@ -131,7 +144,7 @@ export function Palette() {
       onMouseMove={() => setActif(index)}
       onClick={() => ouvrirLigne(l)}
     >
-      {l.page ? <span className={styles.page}>p. {l.page}</span> : <Icone nom="fichier" />}
+      {l.page ? <span className={styles.page}>p. {l.page}</span> : <Icone nom={l.cle.startsWith("note-") ? "note" : "fichier"} />}
       <span className={styles.corps}>
         <strong>{l.titre}</strong>
         {l.chemin && <span className="gris">{l.chemin}</span>}
@@ -161,7 +174,7 @@ export function Palette() {
           aria-controls="resultats-recherche"
           aria-activedescendant={toutes.length ? `res-${actif}` : undefined}
           aria-label="Rechercher"
-          placeholder="Rechercher un chapitre ou un mot dans tes PDF"
+          placeholder='Rechercher… ("expression exacte", -mot pour exclure)'
           autoFocus
           value={saisie}
           onChange={(e) => setSaisie(e.target.value)}
@@ -179,8 +192,10 @@ export function Palette() {
       <ul id="resultats-recherche" role="listbox" aria-label="Résultats" className={styles.liste}>
         {titres.length > 0 && <li role="presentation" className={`gris ${styles.groupe}`}>Titres</li>}
         {titres.map((l, i) => rendreLigne(l, i))}
+        {lignesNotes.length > 0 && <li role="presentation" className={`gris ${styles.groupe}`}>Dans tes notes</li>}
+        {lignesNotes.map((l, i) => rendreLigne(l, titres.length + i))}
         {passages.length > 0 && <li role="presentation" className={`gris ${styles.groupe}`}>Dans le texte des PDF</li>}
-        {passages.map((l, i) => rendreLigne(l, titres.length + i))}
+        {passages.map((l, i) => rendreLigne(l, titres.length + lignesNotes.length + i))}
         {saisie.trim() && toutes.length === 0 && (
           <li role="presentation" className={`gris ${styles.vide}`}>
             Aucun résultat pour « {saisie.trim()} ». Les images et PDF scannés ne contiennent pas de texte cherchable : cherche par leur titre.
