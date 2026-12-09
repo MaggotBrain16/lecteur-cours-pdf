@@ -3,13 +3,16 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon
 [SemVer](https://semver.org/lang/fr/).
 
-## [Non publié]
+## [1.3.0] — 2026-12-09
 
 ### Ajouté
 - Fiches mobiles : les fiches du dossier « mobile » (même organisation que le reste) sont rattachées à leur fiche PC
   (cours « … mobile », module par numéro, fiche par nom). Une seule ligne, deux versions : statut et favori partagés,
   bascule PC / Mobile dans le lecteur. Une fiche mobile sans équivalent s’affiche comme fiche « mobile seulement ».
 - Réglages › Fiches affichées : les deux, fiches PC ou fiches mobiles.
+
+### Sécurité
+- serde_json 1.0.157 : corrige RUSTSEC-2026-0649, RUSTSEC-2026-0650 et RUSTSEC-2026-0659.
 
 ## [1.2.0] — 2026-12-03
 
