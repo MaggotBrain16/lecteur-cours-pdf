@@ -114,6 +114,12 @@ fn ouvrir_port() -> Result<Server, String> {
             Ok(serveur) => return Ok(serveur),
             Err(e) => derniere_erreur = e.to_string(),
         }
+        // Pour s'arrêter, tiny_http se connecte à sa propre adresse (0.0.0.0), ce que Windows refuse : son fil
+        // d'écoute reste bloqué et garde le port. Une connexion locale le réveille ; il voit alors qu'il doit s'arrêter.
+        let _ = std::net::TcpStream::connect_timeout(
+            &SocketAddr::from(([127, 0, 0, 1], PORT)),
+            std::time::Duration::from_millis(100),
+        );
         thread::sleep(std::time::Duration::from_millis(100));
     }
     Err(format!("Impossible d'ouvrir le port {PORT} : {derniere_erreur}"))
