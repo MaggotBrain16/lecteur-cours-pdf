@@ -132,7 +132,7 @@ function Section({ sm, ouvert }: { sm: SousModule; ouvert: boolean }) {
 
 function LigneChapitre({ c }: { c: Chapitre }) {
   const etat = useEtatVersLecteur();
-  const { recharger, miniature } = useBibliotheque();
+  const { recharger, miniature, lienChapitre } = useBibliotheque();
   async function basculerFavori() {
     await definirFavori(c.empreinte, !c.favori);
     await recharger();
@@ -141,7 +141,7 @@ function LigneChapitre({ c }: { c: Chapitre }) {
     <div className={styles.ligne}>
       <Poignee libelle={c.titre} />
       <Miniature largeur={38} src={miniature(c)} />
-      <Link viewTransition to={`/chapitre/${c.id}`} state={etat} className={styles.lienChapitre}>
+      <Link viewTransition to={lienChapitre(c)} state={etat} className={styles.lienChapitre}>
         <strong>{c.titre}</strong>
         <span className="gris">{infoChapitre(c)}</span>
       </Link>

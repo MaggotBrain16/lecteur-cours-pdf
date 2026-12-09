@@ -8,6 +8,7 @@ import { compterIndexation } from "../../db/texte";
 import { COULEURS_COURS } from "../../shared/couleurs";
 import { Icone, Piste } from "../../shared/ui";
 import { tousLesChapitres } from "../library/arbre";
+import { MODES_AFFICHAGE } from "../library/versions";
 import { SectionTelephone } from "../partage/SectionTelephone";
 import { SectionMisesAJour } from "./SectionMisesAJour";
 import styles from "./Reglages.module.css";
@@ -19,7 +20,8 @@ const THEMES: { valeur: Theme; libelle: string }[] = [
 ];
 
 export function Reglages() {
-  const { racine, arbre, choisirDossier, theme, changerTheme, recharger, indexation, reindexer } = useBibliotheque();
+  const { racine, arbre, choisirDossier, theme, changerTheme, recharger, indexation, reindexer, modeAffichage, changerModeAffichage } =
+    useBibliotheque();
   const nbPdf = tousLesChapitres(arbre).length;
   const [compte, setCompte] = useState({ indexes: 0, total: 0 });
 
@@ -57,6 +59,30 @@ export function Reglages() {
             <button type="button" className="btn" onClick={choisirDossier}>
               Changer de dossier
             </button>
+          </div>
+        </section>
+
+        <section className={`carte ${styles.bloc}`} aria-labelledby="r-fiches">
+          <div>
+            <h2 id="r-fiches">Fiches affichées</h2>
+            <p className="gris">
+              Les fiches mobiles sont rangées dans le dossier « mobile » de ton dossier de cours, avec la même
+              organisation. Une fiche et sa version mobile n'occupent qu'une ligne : statut et favori sont partagés.
+            </p>
+          </div>
+          <div className={styles.segmentsFiches} role="radiogroup" aria-label="Fiches affichées">
+            {MODES_AFFICHAGE.map((m) => (
+              <label key={m.valeur} className={styles.choixFiches}>
+                <input
+                  type="radio"
+                  name="affichage-fiches"
+                  value={m.valeur}
+                  checked={modeAffichage === m.valeur}
+                  onChange={() => changerModeAffichage(m.valeur)}
+                />
+                {m.libelle}
+              </label>
+            ))}
           </div>
         </section>
 

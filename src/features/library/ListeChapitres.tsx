@@ -8,13 +8,13 @@ import styles from "./Accueil.module.css";
 import { useEtatVersLecteur } from "../reader/origine";
 
 export function ListeChapitres({ chapitres }: { chapitres: Chapitre[] }) {
-  const { arbre } = useBibliotheque();
+  const { arbre, lienChapitre } = useBibliotheque();
   const etat = useEtatVersLecteur();
   return (
     <ul className={`carte ${styles.liste}`}>
       {chapitres.map((c) => (
         <li key={c.id}>
-          <Link viewTransition to={`/chapitre/${c.id}`} state={etat} className={styles.ligneListe}>
+          <Link viewTransition to={lienChapitre(c)} state={etat} className={styles.ligneListe}>
             {c.favori && (
               <span style={{ color: "var(--etoile)", display: "flex" }}>
                 <Icone nom="etoile" plein />

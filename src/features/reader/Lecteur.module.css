@@ -73,6 +73,11 @@
   background: var(--surface) !important;
   color: var(--encre) !important;
 }
+/* Version de la fiche lue (PC ou mobile). */
+.actif_version {
+  background: var(--surface) !important;
+  color: var(--encre) !important;
+}
 .actif_a_revoir {
   background: var(--orange) !important;
   color: var(--sur-orange) !important;

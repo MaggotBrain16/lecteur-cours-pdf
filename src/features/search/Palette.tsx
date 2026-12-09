@@ -27,7 +27,7 @@ export function Palette() {
   const dialogue = useRef<HTMLDialogElement>(null);
   const champ = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-  const { arbre } = useBibliotheque();
+  const { arbre, modeAffichage, lienChapitre } = useBibliotheque();
   const etat = useEtatVersLecteur();
   const [saisie, setSaisie] = useState("");
   const [coursId, setCoursId] = useState<number | null>(null);
@@ -72,17 +72,20 @@ export function Palette() {
   }, [saisie, coursId]);
 
   const titres: Ligne[] = useMemo(
-    () => chercherTitres(arbre, saisie, coursId).map((r) => ({ cle: r.lien, lien: r.lien, titre: r.libelle, chemin: r.chemin })),
-    [arbre, saisie, coursId],
+    () => chercherTitres(arbre, saisie, coursId, lienChapitre).map((r) => ({ cle: r.lien, lien: r.lien, titre: r.libelle, chemin: r.chemin })),
+    [arbre, saisie, coursId, lienChapitre],
   );
   const passages: Ligne[] = texte.flatMap((r) => {
     const position = situerChapitre(arbre, r.chapitreId);
-    if (!position) return []; // chapitre supprimé depuis l'indexation
+    if (!position) return []; // chapitre supprimé depuis l'indexation, ou masqué par le mode d'affichage
+    // Un passage trouvé dans les deux versions d'une fiche : on ne garde que celle du mode choisi.
+    if (modeAffichage === "pc" && position.enVersionMobile && !position.chapitre.mobileSeul) return [];
+    if (modeAffichage === "mobile" && !position.enVersionMobile) return [];
     return [{
       cle: `${r.chapitreId}-${r.page}`,
       // On transmet le terme au lecteur pour qu'il le surligne à l'ouverture.
       lien: `/chapitre/${r.chapitreId}?page=${r.page}&q=${encodeURIComponent(saisie.trim())}`,
-      titre: position.chapitre.titre,
+      titre: position.chapitre.titre + (modeAffichage === "les_deux" && position.chapitre.versionMobile && position.enVersionMobile ? " (mobile)" : ""),
       chemin: cheminLisible(arbre, position.chapitre),
       page: r.page,
       extrait: r.extrait,

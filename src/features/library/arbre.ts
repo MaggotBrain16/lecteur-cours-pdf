@@ -2,6 +2,7 @@
 // et fournit les calculs dérivés (progression, favoris, reprise…). Fonctions pures, testées.
 import type { LigneBibliotheque } from "../../db/bibliotheque";
 import { analyserNom, comparer } from "../../shared/nommage";
+import type { Version } from "./versions";
 
 export type Statut = "non_lu" | "lu" | "a_revoir";
 
@@ -33,6 +34,10 @@ export interface Chapitre {
   favori: boolean;
   sousModuleId: number;
   coursId: number;
+  /** Version courte au format téléphone (dossier « mobile »), si elle existe. Voir versions.ts. */
+  versionMobile: Version | null;
+  /** Fiche du dossier « mobile » sans équivalent PC. */
+  mobileSeul: boolean;
 }
 
 export interface SousModule {
@@ -91,6 +96,8 @@ export function construireArbre(lignes: LigneBibliotheque[]): Cours[] {
         favori: Boolean(l.favori),
         sousModuleId: l.sousModuleId,
         coursId: l.coursId,
+        versionMobile: null,
+        mobileSeul: false,
       },
     });
   }
@@ -129,16 +136,24 @@ export function tousLesChapitres(arbre: Cours[]): Chapitre[] {
   return arbre.flatMap((c) => c.sousModules.flatMap((s) => s.chapitres));
 }
 
-/** Où se trouve un chapitre, et ses voisins dans le sous-module (pour « précédent / suivant »). */
+/**
+ * Où se trouve un chapitre, et ses voisins dans le sous-module (pour « précédent / suivant »).
+ * `id` peut désigner la fiche PC ou sa version mobile : `fichier` est alors la version à lire.
+ */
 export function situerChapitre(arbre: Cours[], id: number) {
   for (const cours of arbre) {
     for (const sousModule of cours.sousModules) {
-      const i = sousModule.chapitres.findIndex((c) => c.id === id);
+      const i = sousModule.chapitres.findIndex((c) => c.id === id || c.versionMobile?.id === id);
       if (i >= 0) {
+        const chapitre = sousModule.chapitres[i];
+        const enVersionMobile = chapitre.mobileSeul || chapitre.versionMobile?.id === id;
         return {
           cours,
           sousModule,
-          chapitre: sousModule.chapitres[i],
+          chapitre,
+          /** Le fichier lu : la fiche elle-même, ou sa version mobile. */
+          fichier: chapitre.versionMobile?.id === id ? chapitre.versionMobile : (chapitre as Version),
+          enVersionMobile,
           precedent: sousModule.chapitres[i - 1] ?? null,
           suivant: sousModule.chapitres[i + 1] ?? null,
         };
@@ -154,6 +169,11 @@ export function chapitresRecents(arbre: Cours[], n: number): Chapitre[] {
     .filter((c) => c.ouvertLe !== null)
     .sort((a, b) => b.ouvertLe! - a.ouvertLe!)
     .slice(0, n);
+}
+
+/** Chapitre voisin à ouvrir dans la même version que celle lue (mobile si elle existe). */
+export function idVoisin(voisin: Chapitre, enVersionMobile: boolean): number {
+  return enVersionMobile && voisin.versionMobile ? voisin.versionMobile.id : voisin.id;
 }
 
 /** Le chemin lisible d'un chapitre : « SQL › DDL la gestion… ». */

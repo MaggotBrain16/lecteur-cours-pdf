@@ -7,6 +7,7 @@ import { lireBibliotheque } from "../db/bibliotheque";
 import { ecrireParametre, lireParametre } from "../db/parametres";
 import { toutReindexer } from "../db/texte";
 import { construireArbre, type Chapitre, type Cours } from "../features/library/arbre";
+import { filtrerArbre, idAOuvrir, lireMode, rapprocherVersionsMobiles, type ModeAffichage } from "../features/library/versions";
 import { indexerEnAttente } from "../features/search/indexeur";
 import { dossierMiniatures, effacerMiniatures, urlMiniature } from "../features/search/miniatures";
 import { fileUnique } from "../shared/fileUnique";
@@ -19,7 +20,15 @@ export type EtatApp = "chargement" | "sans-dossier" | "introuvable" | "pret";
 interface ValeurBibliotheque {
   etat: EtatApp;
   racine: string | null;
+  /** Arbre affiché : fiches du mode choisi (PC, mobiles ou les deux). */
   arbre: Cours[];
+  /** Arbre complet, toutes versions : pour retrouver une fiche ouverte depuis la recherche, quel que soit le mode. */
+  arbreComplet: Cours[];
+  /** Fiches affichées (Réglages). */
+  modeAffichage: ModeAffichage;
+  changerModeAffichage: (m: ModeAffichage) => void;
+  /** Adresse du lecteur pour une fiche, dans la version du mode choisi. */
+  lienChapitre: (c: Chapitre) => string;
   /** Avancement du calcul des empreintes ({0, 0} au repos). */
   scan: { fait: number; total: number };
   /** Avancement de l'indexation du texte ({0, 0} au repos). */
@@ -50,7 +59,9 @@ export function useBibliotheque(): ValeurBibliotheque {
 export function BibliothequeProvider({ children }: { children: ReactNode }) {
   const [etat, setEtat] = useState<EtatApp>("chargement");
   const [racine, setRacine] = useState<string | null>(null);
-  const [arbre, setArbre] = useState<Cours[]>([]);
+  const [arbreComplet, setArbreComplet] = useState<Cours[]>([]);
+  const [modeAffichage, setModeAffichage] = useState<ModeAffichage>("les_deux");
+  const arbre = useMemo(() => filtrerArbre(arbreComplet, modeAffichage), [arbreComplet, modeAffichage]);
   const [scan, setScan] = useState({ fait: 0, total: 0 });
   const [fichiersIllisibles, setFichiersIllisibles] = useState<string[]>([]);
   const [indexation, setIndexation] = useState({ fait: 0, total: 0 });
@@ -58,8 +69,18 @@ export function BibliothequeProvider({ children }: { children: ReactNode }) {
   const [theme, changerTheme] = useTheme();
 
   const recharger = useCallback(async () => {
-    setArbre(construireArbre(await lireBibliotheque()));
+    setArbreComplet(rapprocherVersionsMobiles(construireArbre(await lireBibliotheque())));
   }, []);
+
+  useEffect(() => {
+    void lireParametre("affichage_fiches").then((m) => setModeAffichage(lireMode(m)));
+  }, []);
+  const changerModeAffichage = useCallback((m: ModeAffichage) => {
+    setModeAffichage(m);
+    void ecrireParametre("affichage_fiches", m);
+  }, []);
+  // Sur l'ordinateur, « Les deux » ouvre la fiche PC.
+  const lienChapitre = useCallback((c: Chapitre) => `/chapitre/${idAOuvrir(c, modeAffichage, "pc")}`, [modeAffichage]);
 
   // Démarrage : relire le dossier enregistré et afficher tout de suite ce qui est en base.
   useEffect(() => {
@@ -147,7 +168,7 @@ export function BibliothequeProvider({ children }: { children: ReactNode }) {
   return (
     <Contexte.Provider
       value={{
-        etat, racine, arbre, scan, indexation, reindexer, miniature,
+        etat, racine, arbre, arbreComplet, modeAffichage, changerModeAffichage, lienChapitre, scan, indexation, reindexer, miniature,
         fichiersIllisibles, recharger, choisirDossier, theme, changerTheme,
       }}
     >

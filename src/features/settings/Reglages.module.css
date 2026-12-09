@@ -151,3 +151,23 @@
   white-space: pre-wrap;
   font-size: 14px;
 }
+
+/* Fiches affichées : trois choix sur une ligne. */
+.segmentsFiches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.choixFiches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--trait);
+  cursor: pointer;
+  font-weight: 700;
+}
+.choixFiches:has(input:checked) {
+  border-color: var(--encre);
+}

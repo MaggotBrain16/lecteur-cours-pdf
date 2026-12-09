@@ -1,6 +1,6 @@
 // Outils purs de la recherche (testés dans requete.test.ts) :
 // requête FTS5 sûre, recherche dans les titres, découpage des extraits surlignés.
-import type { Cours } from "../library/arbre";
+import type { Chapitre, Cours } from "../library/arbre";
 
 /** Minuscules et sans accents : « Clé » → « cle ». */
 export function normaliser(texte: string): string {
@@ -31,7 +31,14 @@ export interface ResultatTitre {
 }
 
 /** Cherche la saisie dans les noms de cours, de sous-modules et de chapitres (insensible aux accents). */
-export function chercherTitres(arbre: Cours[], saisie: string, coursId: number | null, max = 8): ResultatTitre[] {
+export function chercherTitres(
+  arbre: Cours[],
+  saisie: string,
+  coursId: number | null,
+  // Adresse du lecteur pour une fiche (version PC ou mobile selon le mode d'affichage).
+  lienChapitre: (c: Chapitre) => string = (c) => `/chapitre/${c.id}`,
+  max = 8,
+): ResultatTitre[] {
   const mots = normaliser(saisie).split(/\s+/).filter(Boolean);
   if (!mots.length) return [];
   const correspond = (texte: string) => {
@@ -49,7 +56,7 @@ export function chercherTitres(arbre: Cours[], saisie: string, coursId: number |
       }
       for (const c of sm.chapitres) {
         if (correspond(c.titre)) {
-          resultats.push({ type: "chapitre", libelle: c.titre, chemin: `${cours.libelle} › ${sm.libelle}`, lien: `/chapitre/${c.id}` });
+          resultats.push({ type: "chapitre", libelle: c.titre, chemin: `${cours.libelle} › ${sm.libelle}`, lien: lienChapitre(c) });
         }
       }
     }

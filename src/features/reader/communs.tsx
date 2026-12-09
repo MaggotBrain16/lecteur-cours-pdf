@@ -1,10 +1,10 @@
 // Éléments communs aux deux vues du lecteur (PDF et image) :
 // en-tête (fil d'Ariane, statut, favori) et boutons chapitre précédent / suivant.
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useBibliotheque } from "../../app/BibliothequeContext";
 import { definirFavori, definirStatut } from "../../db/progression";
 import { Icone } from "../../shared/ui";
-import { LIBELLES_STATUT, type Chapitre, type situerChapitre } from "../library/arbre";
+import { idVoisin, LIBELLES_STATUT, type Chapitre, type situerChapitre } from "../library/arbre";
 import { libelleOrigine, useEtatVersLecteur, useOrigine } from "./origine";
 import type { PleinEcran } from "./pleinEcran";
 import styles from "./Lecteur.module.css";
@@ -81,12 +81,39 @@ export function EnteteLecteur({ position }: { position: Position }) {
       >
         <Icone nom="etoile" taille={20} plein={chapitre.favori} />
       </button>
+      {chapitre.versionMobile && <ChoixVersion position={position} />}
     </header>
   );
 }
 
+/** Fiche qui existe en deux versions : bascule entre la fiche PC et la fiche mobile (même statut, même favori). */
+function ChoixVersion({ position }: { position: Position }) {
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const { chapitre, enVersionMobile } = position;
+  // replace : changer de version ne crée pas d'étape dans l'historique ; l'origine (bouton retour) est gardée.
+  const ouvrir = (mobile: boolean) =>
+    navigate(`/chapitre/${mobile ? chapitre.versionMobile!.id : chapitre.id}`, { replace: true, state });
+  return (
+    <div className={styles.segments} role="radiogroup" aria-label="Version de la fiche">
+      {[false, true].map((mobile) => (
+        <button
+          key={String(mobile)}
+          type="button"
+          role="radio"
+          aria-checked={enVersionMobile === mobile}
+          className={enVersionMobile === mobile ? styles.actif_version : undefined}
+          onClick={() => ouvrir(mobile)}
+        >
+          {mobile ? "Mobile" : "PC"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Bouton « chapitre précédent » ou « chapitre suivant » du sous-module (désactivé aux extrémités). */
-export function BoutonVoisin({ voisin, sens }: { voisin: Chapitre | null; sens: "precedent" | "suivant" }) {
+export function BoutonVoisin({ voisin, sens, enVersionMobile }: { voisin: Chapitre | null; sens: "precedent" | "suivant"; enVersionMobile: boolean }) {
   const navigate = useNavigate();
   const etat = useEtatVersLecteur();
   const precedent = sens === "precedent";
@@ -96,7 +123,7 @@ export function BoutonVoisin({ voisin, sens }: { voisin: Chapitre | null; sens: 
       type="button"
       className="btn btn-fantome"
       disabled={!voisin}
-      onClick={() => voisin && navigate(`/chapitre/${voisin.id}`, { viewTransition: true, state: etat })}
+      onClick={() => voisin && navigate(`/chapitre/${idVoisin(voisin, enVersionMobile)}`, { viewTransition: true, state: etat })}
       title={voisin ? `Chapitre ${precedent ? "précédent" : "suivant"} : ${voisin.titre}` : `${libelle} du sous-module`}
     >
       {precedent && <Icone nom="chevronGauche" />}

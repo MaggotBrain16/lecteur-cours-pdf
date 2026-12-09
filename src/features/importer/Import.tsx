@@ -41,9 +41,10 @@ export function Import() {
   const [enCours, setEnCours] = useState(false);
 
   // Cours dans lesquels on peut importer (pas « Non classé », qui n'est pas un vrai dossier).
-  const coursExistants = arbre.filter((c) => !c.nonClasse);
+  // Ids négatifs : dossiers créés pour des fiches « mobile seulement », absents du disque (voir versions.ts).
+  const coursExistants = arbre.filter((c) => !c.nonClasse && c.id > 0);
   const coursChoisi = coursExistants.find((c) => c.nomDossier === cours);
-  const sousModulesExistants = coursChoisi?.sousModules.filter((s) => !s.nonClasse) ?? [];
+  const sousModulesExistants = coursChoisi?.sousModules.filter((s) => !s.nonClasse && s.id > 0) ?? [];
 
   function ouvrir(chemins: string[], coursId?: number) {
     setFichiers(chemins);

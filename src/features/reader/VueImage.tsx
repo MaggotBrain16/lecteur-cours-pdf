@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { join } from "@tauri-apps/api/path";
 import { readFile } from "@tauri-apps/plugin-fs";
 import { useBibliotheque } from "../../app/BibliothequeContext";
+import { idVoisin } from "../library/arbre";
 import { noterOuverture } from "../../db/progression";
 import { Icone } from "../../shared/ui";
 import { BoutonPleinEcran, BoutonVoisin, EnteteLecteur, type Position } from "./communs";
@@ -24,7 +25,7 @@ const ZOOM_MIN = 0.1;
 const ZOOM_MAX = 8;
 
 export function VueImage({ position, racine, pleinEcran }: { position: Position; racine: string; pleinEcran: PleinEcran }) {
-  const { chapitre, precedent, suivant } = position;
+  const { chapitre, fichier, precedent, suivant, enVersionMobile } = position;
   const { recharger } = useBibliotheque();
   const navigate = useNavigate();
   const etat = useEtatVersLecteur();
@@ -40,8 +41,8 @@ export function VueImage({ position, racine, pleinEcran }: { position: Position;
     let annule = false;
     (async () => {
       try {
-        const donnees = await readFile(await join(racine, ...chapitre.cheminRelatif.split("/")));
-        const extension = chapitre.cheminRelatif.split(".").pop()!.toLowerCase();
+        const donnees = await readFile(await join(racine, ...fichier.cheminRelatif.split("/")));
+        const extension = fichier.cheminRelatif.split(".").pop()!.toLowerCase();
         adresse = URL.createObjectURL(new Blob([donnees], { type: TYPES[extension] }));
         if (annule) return URL.revokeObjectURL(adresse);
         setUrl(adresse);
@@ -55,7 +56,7 @@ export function VueImage({ position, racine, pleinEcran }: { position: Position;
       annule = true;
       if (adresse) URL.revokeObjectURL(adresse); // libère la mémoire de l'image
     };
-  }, [racine, chapitre.cheminRelatif, chapitre.empreinte, recharger]);
+  }, [racine, fichier.cheminRelatif, chapitre.empreinte, recharger]);
 
   /** Zoom qui fait tenir l'image en largeur (marge comprise). */
   const zoomLargeur = () => (taille && zone.current ? (zone.current.clientWidth - 48) / taille.largeur : 1);
@@ -73,14 +74,14 @@ export function VueImage({ position, racine, pleinEcran }: { position: Position;
         e.preventDefault();
         zoomer(1 / PAS_ZOOM);
       } else if (e.key === "ArrowRight" && suivant) {
-        navigate(`/chapitre/${suivant.id}`, { viewTransition: true, state: etat });
+        navigate(`/chapitre/${idVoisin(suivant, enVersionMobile)}`, { viewTransition: true, state: etat });
       } else if (e.key === "ArrowLeft" && precedent) {
-        navigate(`/chapitre/${precedent.id}`, { viewTransition: true, state: etat });
+        navigate(`/chapitre/${idVoisin(precedent, enVersionMobile)}`, { viewTransition: true, state: etat });
       }
     }
     window.addEventListener("keydown", touche);
     return () => window.removeEventListener("keydown", touche);
-  }, [navigate, precedent, suivant, etat]);
+  }, [navigate, precedent, suivant, etat, enVersionMobile]);
 
   // Ctrl + molette = zoom (passive: false pour bloquer le zoom de toute la fenêtre).
   useEffect(() => {
@@ -128,7 +129,7 @@ export function VueImage({ position, racine, pleinEcran }: { position: Position;
         </div>
 
         <div className={`${styles.outils} ${pleinEcran.barreVisible ? "" : styles.barreCachee}`} role="toolbar" aria-label="Navigation et zoom">
-          <BoutonVoisin voisin={precedent} sens="precedent" />
+          <BoutonVoisin voisin={precedent} sens="precedent" enVersionMobile={enVersionMobile} />
           <span className={styles.separateur} />
           <button type="button" className="btn btn-icone btn-fantome" aria-label="Zoom arrière" onClick={() => zoomer(1 / PAS_ZOOM)}>
             <Icone nom="moins" />
@@ -150,7 +151,7 @@ export function VueImage({ position, racine, pleinEcran }: { position: Position;
           </button>
           <BoutonPleinEcran pleinEcran={pleinEcran} />
           <span className={styles.separateur} />
-          <BoutonVoisin voisin={suivant} sens="suivant" />
+          <BoutonVoisin voisin={suivant} sens="suivant" enVersionMobile={enVersionMobile} />
         </div>
       </div>
     </div>

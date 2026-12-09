@@ -37,8 +37,9 @@ const DEUX_PAGES = 1; // SpreadMode.ODD : chaque paire commence par une page imp
 export function Lecteur() {
   const { id } = useParams();
   const [params] = useSearchParams();
-  const { arbre, racine } = useBibliotheque();
-  const position = situerChapitre(arbre, Number(id));
+  const { arbre, arbreComplet, racine } = useBibliotheque();
+  // Arbre affiché d'abord (voisins du mode choisi), sinon l'arbre complet (fiche masquée ouverte depuis la recherche).
+  const position = situerChapitre(arbre, Number(id)) ?? situerChapitre(arbreComplet, Number(id));
   // Au-dessus du `key` des vues : le plein écran survit au passage d'un chapitre à l'autre.
   const pleinEcran = usePleinEcran();
 
@@ -51,13 +52,13 @@ export function Lecteur() {
     );
   }
   // Une image a sa propre vue (pas de pdf.js).
-  if (estImage(position.chapitre.cheminRelatif)) {
-    return <VueImage key={position.chapitre.id} position={position} racine={racine} pleinEcran={pleinEcran} />;
+  if (estImage(position.fichier.cheminRelatif)) {
+    return <VueImage key={position.fichier.id} position={position} racine={racine} pleinEcran={pleinEcran} />;
   }
   // `key` : changer de chapitre recrée entièrement la vue (nouvelle visionneuse, état remis à zéro).
   return (
     <VueLecteur
-      key={position.chapitre.id}
+      key={position.fichier.id}
       position={position}
       racine={racine}
       pleinEcran={pleinEcran}
@@ -76,7 +77,8 @@ interface Props {
 }
 
 function VueLecteur({ position, racine, pageDemandee, termeDemande, pleinEcran }: Props) {
-  const { chapitre, precedent, suivant } = position;
+  // chapitre : la fiche (statut, favori) ; fichier : la version lue (PC ou mobile), dont on mémorise la page.
+  const { chapitre, fichier, precedent, suivant, enVersionMobile } = position;
   const { recharger } = useBibliotheque();
 
   const conteneur = useRef<HTMLDivElement>(null);
@@ -86,7 +88,7 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande, pleinEcran }
 
   // null tant que la visionneuse n'a affiché aucune page : on n'enregistre rien avant.
   const [page, setPage] = useState<number | null>(null);
-  const [nbPages, setNbPages] = useState(chapitre.nbPages ?? 0);
+  const [nbPages, setNbPages] = useState(fichier.nbPages ?? 0);
   const [echelle, setEchelle] = useState(1);
   // Affichage sur deux pages : préférence mémorisée (table parametre), proposée seulement si le PDF a 2 pages ou plus.
   const [deuxPages, setDeuxPages] = useState(false);
@@ -152,8 +154,8 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande, pleinEcran }
 
     (async () => {
       try {
-        const chemin = await join(racine, ...chapitre.cheminRelatif.split("/"));
-        if (!pageDemandee) pageDepart = await lireDernierePage(chapitre.empreinte);
+        const chemin = await join(racine, ...fichier.cheminRelatif.split("/"));
+        if (!pageDemandee) pageDepart = await lireDernierePage(fichier.empreinte);
         deuxPagesPrefere = (await lireParametre("double_page")) === "1";
         const donnees = await readFile(chemin);
         chargement = pdfjsLib.getDocument({ data: donnees });
@@ -163,7 +165,7 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande, pleinEcran }
         liens.setDocument(pdf);
         setNbPages(pdf.numPages);
         // Le nombre de pages sert aussi à l'accueil (« Page 3 sur 18 »).
-        if (chapitre.nbPages !== pdf.numPages) await definirNbPages(chapitre.empreinte, pdf.numPages);
+        if (fichier.nbPages !== pdf.numPages) await definirNbPages(fichier.empreinte, pdf.numPages);
         await noterOuverture(chapitre.empreinte);
         void recharger();
       } catch (e) {
@@ -183,15 +185,15 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande, pleinEcran }
   pageCourante.current = page;
   useEffect(() => {
     if (page === null) return;
-    const minuterie = setTimeout(() => void noterPage(chapitre.empreinte, page), 1000);
+    const minuterie = setTimeout(() => void noterPage(fichier.empreinte, page), 1000);
     return () => clearTimeout(minuterie);
-  }, [page, chapitre.empreinte]);
+  }, [page, fichier.empreinte]);
   // En quittant : enregistrer, puis recharger l'arbre pour que l'accueil affiche la bonne page.
   useEffect(
     () => () => {
-      if (pageCourante.current !== null) void noterPage(chapitre.empreinte, pageCourante.current).then(recharger);
+      if (pageCourante.current !== null) void noterPage(fichier.empreinte, pageCourante.current).then(recharger);
     },
-    [chapitre.empreinte, recharger],
+    [fichier.empreinte, recharger],
   );
 
   // --- Raccourcis clavier. ---
@@ -302,7 +304,7 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande, pleinEcran }
         </div>
 
         <div className={`${styles.outils} ${pleinEcran.barreVisible ? "" : styles.barreCachee}`} role="toolbar" aria-label="Navigation et zoom">
-          <BoutonVoisin voisin={precedent} sens="precedent" />
+          <BoutonVoisin voisin={precedent} sens="precedent" enVersionMobile={enVersionMobile} />
           <span className={styles.separateur} />
           <button type="button" className="btn btn-icone btn-fantome" aria-label="Zoom arrière" onClick={() => visionneuse.current?.decreaseScale()}>
             <Icone nom="moins" />
@@ -347,7 +349,7 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande, pleinEcran }
             <span className="gris">sur {nbPages || "…"}</span>
           </form>
           <span className={styles.separateur} />
-          <BoutonVoisin voisin={suivant} sens="suivant" />
+          <BoutonVoisin voisin={suivant} sens="suivant" enVersionMobile={enVersionMobile} />
         </div>
       </div>
     </div>
