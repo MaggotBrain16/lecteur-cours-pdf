@@ -27,7 +27,7 @@ export function usePleinEcran() {
       if (e.key === "F11") {
         e.preventDefault();
         basculer();
-      } else if (e.key === "Escape" && actif && !(e.target instanceof HTMLInputElement)) {
+      } else if (e.key === "Escape" && actif && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
         e.stopPropagation();
         definir(false);
       }

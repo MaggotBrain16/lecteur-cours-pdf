@@ -9,7 +9,7 @@
 // Une fiche mobile sans équivalent PC devient une fiche « mobile seulement », rangée au même endroit.
 //
 // Fichier identique dans l'app de bureau et l'app mobile. Fonctions pures, testées dans versions.test.ts.
-import { analyserNom } from "../../shared/nommage";
+import { analyserNom, comparer } from "../../shared/nommage";
 import { progressionDe, type Chapitre, type Cours, type SousModule } from "./arbre";
 
 /** Nom du dossier racine des fiches mobiles. */
@@ -68,6 +68,7 @@ export function rapprocherVersionsMobiles(arbre: Cours[]): Cours[] {
     .filter((c) => c !== racineMobile)
     .map((c) => ({ ...c, sousModules: c.sousModules.map((s) => ({ ...s, chapitres: s.chapitres.map((ch) => ({ ...ch })) })) }));
   let prochainId = -1; // dossiers créés pour les fiches mobiles seulement : ids négatifs, jamais en base
+  const aTrier = new Set<SousModule>(); // modules qui ont reçu des fiches mobiles seulement
 
   for (const fiche of racineMobile.sousModules.flatMap((s) => s.chapitres)) {
     // mobile/<Cours>/<Module>/…/<fiche>
@@ -103,10 +104,11 @@ export function rapprocherVersionsMobiles(arbre: Cours[]): Cours[] {
               normaliser(analyserNom(s.nomDossier).libelle) === normaliser(analyserNom(nomModule).libelle),
           );
 
-    // 3. La fiche PC : dans le module, sinon ailleurs dans le cours si un seul nom correspond.
-    const candidats = (module ? module.chapitres : cible.sousModules.flatMap((s) => s.chapitres)).filter(
-      (c) => !c.mobileSeul && !c.versionMobile && normaliser(c.titre) === nom,
-    );
+    // 3. La fiche PC : dans le module, sinon ailleurs dans le cours si un seul nom correspond
+    //    (une fiche PC rangée dans un autre module garde ainsi sa version mobile).
+    const libre = (c: Chapitre) => !c.mobileSeul && !c.versionMobile && normaliser(c.titre) === nom;
+    let candidats = module ? module.chapitres.filter(libre) : [];
+    if (candidats.length === 0) candidats = cible.sousModules.flatMap((s) => s.chapitres).filter(libre);
     if (candidats.length === 1) {
       candidats[0].versionMobile = versionDe(fiche);
       continue;
@@ -125,6 +127,7 @@ export function rapprocherVersionsMobiles(arbre: Cours[]): Cours[] {
       };
       cible.sousModules.push(module);
     }
+    aTrier.add(module);
     module.chapitres.push({
       ...fiche,
       titre: analyserNom(morceaux[morceaux.length - 1].replace(/\.[^./]+$/, "")).libelle,
@@ -134,6 +137,10 @@ export function rapprocherVersionsMobiles(arbre: Cours[]): Cours[] {
       coursId: cible.id,
     });
   }
+
+  // Les fiches mobiles seulement prennent leur place (ordre manuel, puis numéro, puis nom) parmi les autres.
+  const cle = (c: Chapitre) => ({ nom: c.cheminRelatif.split("/").pop()!.replace(/\.[^.]+$/, ""), ordre: c.ordre });
+  for (const m of aTrier) m.chapitres.sort((a, b) => comparer(cle(a), cle(b)));
 
   return recalculer(cours);
 }
@@ -175,4 +182,43 @@ export function idAOuvrir(c: Chapitre, mode: ModeAffichage, appareil: "pc" | "te
   if (!c.versionMobile) return c.id;
   if (mode === "mobile" || (mode === "les_deux" && appareil === "telephone")) return c.versionMobile.id;
   return c.id;
+}
+
+/** Un fichier à ranger : désigné par son chemin (sur le PC) ou son empreinte (depuis le téléphone). */
+export interface Rangement {
+  empreinte: string;
+  cheminRelatif: string;
+  /** Dossier de destination, sous la racine : [cours] ou [cours, module], préfixés de « mobile » pour une fiche mobile. */
+  dossier: string[];
+}
+
+/**
+ * Fichiers à déplacer pour ranger `fiche` dans le cours `cours` (nom du dossier) et le module `module`
+ * (nom du dossier, vide = directement dans le cours). La version mobile suit dans le dossier « mobile », dans le
+ * dossier de ce cours s'il existe déjà (« SQL avec SQL Server mobile »), sinon dans « <cours> mobile ».
+ */
+export function rangements(arbre: Cours[], fiche: Chapitre, cours: string, module: string): Rangement[] {
+  const suite = module.trim() ? [module.trim()] : [];
+  const versMobile = (f: Version): Rangement => ({
+    empreinte: f.empreinte,
+    cheminRelatif: f.cheminRelatif,
+    dossier: [DOSSIER_MOBILE, dossierMobileDuCours(arbre, cours), ...suite],
+  });
+  if (fiche.mobileSeul) return [versMobile(fiche)];
+  const liste: Rangement[] = [{ empreinte: fiche.empreinte, cheminRelatif: fiche.cheminRelatif, dossier: [cours.trim(), ...suite] }];
+  if (fiche.versionMobile) liste.push(versMobile(fiche.versionMobile));
+  return liste;
+}
+
+/** Nom du dossier d'un cours dans « mobile » : celui déjà utilisé par ses fiches mobiles, sinon « <cours> mobile ». */
+function dossierMobileDuCours(arbre: Cours[], cours: string): string {
+  const cle = normaliser(cours);
+  for (const co of arbre) {
+    for (const c of co.sousModules.flatMap((s) => s.chapitres)) {
+      const chemin = c.mobileSeul ? c.cheminRelatif : c.versionMobile?.cheminRelatif;
+      const morceaux = chemin?.split("/");
+      if (morceaux && morceaux.length > 2 && normaliser(morceaux[1]) === cle) return morceaux[1];
+    }
+  }
+  return /\smobile$/i.test(cours.trim()) ? cours.trim() : `${cours.trim()} mobile`;
 }

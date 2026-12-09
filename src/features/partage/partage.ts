@@ -3,6 +3,7 @@
 // et le téléphone se reconnecte sans rescanner le QR code.
 import { invoke } from "@tauri-apps/api/core";
 import { ecrireParametre, lireParametre } from "../../db/parametres";
+import { publierEtat } from "./echangePc";
 
 export interface InfoPartage {
   /** Ex. "http://192.168.1.20:47823". */
@@ -32,6 +33,7 @@ async function codeMemorise(): Promise<string> {
 export async function demarrerPartage(racine: string): Promise<InfoPartage> {
   actuel = await invoke<InfoPartage>("demarrer_partage", { racine, code: await codeMemorise() });
   await ecrireParametre("partage_actif", "1");
+  await publierEtat(); // ordre et notes, lus par le téléphone sur /api/etat
   return actuel;
 }
 

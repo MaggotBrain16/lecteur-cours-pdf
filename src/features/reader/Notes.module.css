@@ -1,0 +1,90 @@
+/* Panneau des notes : posé au-dessus du document, à droite (la mise en page de pdf.js n'est pas touchée). */
+.panneau {
+  position: fixed;
+  top: 76px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  width: min(360px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.4);
+}
+.entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.entete h2 {
+  font-size: 20px;
+}
+.titre {
+  margin-top: -6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.liste {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.note,
+.nouvelle {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.note textarea,
+.nouvelle textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--trait);
+  background: var(--papier);
+  color: var(--encre);
+  font: inherit;
+  line-height: 1.45;
+}
+.note textarea {
+  background: var(--creux);
+  border-color: transparent;
+}
+.note textarea:focus {
+  background: var(--papier);
+  border-color: var(--trait);
+}
+.pied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.nouvelle {
+  border-top: 1px solid var(--trait);
+  padding-top: 10px;
+}
+.nouvelle button {
+  align-self: flex-end;
+}
+/* Nombre de notes, en pastille sur le bouton. */
+.compte {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--encre);
+  color: var(--surface);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}

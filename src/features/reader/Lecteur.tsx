@@ -201,7 +201,7 @@ function VueLecteur({ position, racine, pageDemandee, termeDemande, pleinEcran }
     function touche(e: KeyboardEvent) {
       const vue = visionneuse.current;
       if (!vue) return;
-      const dansUnChamp = e.target instanceof HTMLInputElement;
+      const dansUnChamp = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
       if (e.ctrlKey && e.key.toLowerCase() === "f") {
         e.preventDefault();
         setRechercheOuverte(true);

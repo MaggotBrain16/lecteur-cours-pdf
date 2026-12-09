@@ -1,4 +1,5 @@
 //! Import manuel : copie des PDF et images choisis dans <racine>/<cours>/<sous-module>.
+//! Rangement : déplacement d'une fiche vers un autre dossier (créé si besoin).
 //!
 //! Garanties :
 //! - un fichier existant n'est JAMAIS écrasé ni modifié (`create_new` échoue si le fichier existe) ;
@@ -79,6 +80,51 @@ fn copier(source: &Path, dossier: &Path, nom: &str) -> io::Result<Option<String>
         }
     }
     unreachable!("la boucle `1..` ne se termine que par un return")
+}
+
+/// Déplace la fiche `chemin_relatif` (relatif à `racine`, séparateurs « / ») dans le dossier `dossier`
+/// (1 à 3 noms sous la racine, ex. ["SQL", "Module 5"] ; créés si besoin). Jamais d'écrasement : « Nom (2).pdf »
+/// si le nom est pris. Renvoie le nouveau chemin relatif.
+pub fn deplacer(racine: &Path, chemin_relatif: &str, dossier: &[String]) -> Result<String, String> {
+    let morceaux: Vec<&str> = chemin_relatif.split('/').collect();
+    if !morceaux.iter().all(|m| nom_valide(m).is_some()) {
+        return Err("Chemin de fiche invalide".into());
+    }
+    let source = morceaux.iter().fold(racine.to_path_buf(), |p, m| p.join(m));
+    let nom = morceaux[morceaux.len() - 1];
+    if !est_document(nom) {
+        return Err("Ce fichier n'est pas une fiche".into());
+    }
+    if !source.is_file() {
+        return Err("Fiche introuvable : elle a peut-être déjà été déplacée".into());
+    }
+    if dossier.is_empty() || dossier.len() > 3 {
+        return Err("Dossier de destination invalide".into());
+    }
+    let mut noms = Vec::new();
+    for d in dossier {
+        noms.push(nom_valide(d).ok_or_else(|| format!("Nom de dossier invalide : « {d} »"))?.to_string());
+    }
+    let destination = noms.iter().fold(racine.to_path_buf(), |p, m| p.join(m));
+    if source.parent() == Some(destination.as_path()) {
+        return Ok(chemin_relatif.to_string()); // déjà rangée là
+    }
+    fs::create_dir_all(&destination).map_err(|e| format!("Impossible de créer le dossier : {e}"))?;
+    let nom_final = nom_libre(&destination, nom);
+    fs::rename(&source, destination.join(&nom_final)).map_err(|e| format!("Déplacement impossible : {e}"))?;
+    noms.push(nom_final);
+    Ok(noms.join("/"))
+}
+
+/// Premier nom libre dans `dossier` : « Nom.pdf », puis « Nom (2).pdf », « Nom (3).pdf »…
+fn nom_libre(dossier: &Path, nom: &str) -> String {
+    let chemin = Path::new(nom);
+    let base = chemin.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let extension = chemin.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
+    (1..)
+        .map(|n| if n == 1 { nom.to_string() } else { format!("{base} ({n}).{extension}") })
+        .find(|candidat| !dossier.join(candidat).exists())
+        .expect("la suite des noms candidats est infinie")
 }
 
 /// Nom de dossier acceptable sous Windows, sans possibilité de sortir de la racine. Renvoie le nom nettoyé.
@@ -168,6 +214,65 @@ mod tests {
             assert!(importer(&racine, cours, sm, &[pdf.clone()]).is_err(), "{cours} / {sm} aurait dû être refusé");
         }
         assert!(!d.path().join("hors").exists());
+    }
+
+    fn noms(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn deplace_une_fiche_et_cree_le_dossier() {
+        let d = TempDir::new().unwrap();
+        let racine = d.path().join("cours");
+        importer(&racine, "SQL", "M1", &[source(&d, "a.pdf", "A")]).unwrap();
+        let chemin = deplacer(&racine, "SQL/M1/a.pdf", &noms(&["SQL", "Module 5 - Vues"])).unwrap();
+        assert_eq!(chemin, "SQL/Module 5 - Vues/a.pdf");
+        assert_eq!(lire(racine.join("SQL/Module 5 - Vues/a.pdf")), "A");
+        assert!(!racine.join("SQL/M1/a.pdf").exists());
+    }
+
+    #[test]
+    fn deplacer_n_ecrase_jamais() {
+        let d = TempDir::new().unwrap();
+        let racine = d.path().join("cours");
+        importer(&racine, "SQL", "M1", &[source(&d, "a.pdf", "UN")]).unwrap();
+        importer(&racine, "SQL", "M2", &[source(&d, "a.pdf", "DEUX")]).unwrap();
+        assert_eq!(deplacer(&racine, "SQL/M1/a.pdf", &noms(&["SQL", "M2"])).unwrap(), "SQL/M2/a (2).pdf");
+        assert_eq!(lire(racine.join("SQL/M2/a.pdf")), "DEUX");
+        assert_eq!(lire(racine.join("SQL/M2/a (2).pdf")), "UN");
+    }
+
+    #[test]
+    fn deplacer_dans_le_meme_dossier_ne_fait_rien() {
+        let d = TempDir::new().unwrap();
+        let racine = d.path().join("cours");
+        importer(&racine, "SQL", "M1", &[source(&d, "a.pdf", "A")]).unwrap();
+        assert_eq!(deplacer(&racine, "SQL/M1/a.pdf", &noms(&["SQL", "M1"])).unwrap(), "SQL/M1/a.pdf");
+    }
+
+    #[test]
+    fn deplacer_refuse_de_sortir_de_la_racine() {
+        let d = TempDir::new().unwrap();
+        let racine = d.path().join("cours");
+        importer(&racine, "SQL", "M1", &[source(&d, "a.pdf", "A")]).unwrap();
+        fs::write(d.path().join("secret.pdf"), "S").unwrap();
+        assert!(deplacer(&racine, "../secret.pdf", &noms(&["SQL"])).is_err());
+        assert!(deplacer(&racine, "SQL/M1/a.pdf", &noms(&[".."])).is_err());
+        assert!(deplacer(&racine, "SQL/M1/a.pdf", &noms(&["SQL", "../../hors"])).is_err());
+        assert!(deplacer(&racine, "SQL/M1/a.pdf", &noms(&["C:"])).is_err());
+        assert!(deplacer(&racine, "SQL/M1/a.pdf", &[]).is_err());
+        assert!(deplacer(&racine, "SQL/M1/inconnu.pdf", &noms(&["SQL"])).is_err());
+        assert!(d.path().join("secret.pdf").exists());
+        assert!(racine.join("SQL/M1/a.pdf").exists());
+    }
+
+    #[test]
+    fn deplacer_refuse_ce_qui_n_est_pas_une_fiche() {
+        let d = TempDir::new().unwrap();
+        let racine = d.path().join("cours");
+        fs::create_dir_all(racine.join("SQL")).unwrap();
+        fs::write(racine.join("SQL/notes.txt"), "x").unwrap();
+        assert!(deplacer(&racine, "SQL/notes.txt", &noms(&["Java"])).is_err());
     }
 
     #[test]

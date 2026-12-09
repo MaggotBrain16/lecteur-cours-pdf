@@ -67,6 +67,8 @@ export function VueImage({ position, racine, pleinEcran }: { position: Position;
   // Raccourcis : Ctrl +/− zoom, flèches gauche / droite = chapitre précédent / suivant.
   useEffect(() => {
     function touche(e: KeyboardEvent) {
+      // Pas de raccourci pendant la saisie d'une note.
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.ctrlKey && (e.key === "+" || e.key === "=")) {
         e.preventDefault();
         zoomer(PAS_ZOOM);

@@ -1,5 +1,5 @@
 // Écran d'un cours : en-tête avec progression, puis un bloc dépliable par sous-module.
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { BarreHaut } from "../../app/Layout";
 import { useBibliotheque } from "../../app/BibliothequeContext";
@@ -11,12 +11,14 @@ import type { Chapitre, SousModule } from "./arbre";
 import { ouvrirImport } from "../importer/Import";
 import styles from "./PageCours.module.css";
 import { useEtatVersLecteur } from "../reader/origine";
+import { RangerFiche } from "./RangerFiche";
 
 export function PageCours() {
   const { id } = useParams();
   const { hash } = useLocation();
   const { arbre, recharger } = useBibliotheque();
   const cours = arbre.find((c) => c.id === Number(id));
+  const [aRanger, setARanger] = useState<Chapitre | null>(null);
 
   // Lien depuis l'arbre « #sm-12 » : on fait défiler jusqu'au sous-module.
   useEffect(() => {
@@ -74,16 +76,19 @@ export function PageCours() {
               await definirOrdre("sous_module", ids);
               await recharger();
             }}
-            rendu={(id) => <Section sm={cours.sousModules.find((s) => s.id === id)!} ouvert={hash === `#sm-${id}`} />}
+            rendu={(id) => (
+              <Section sm={cours.sousModules.find((s) => s.id === id)!} ouvert={hash === `#sm-${id}`} onRanger={setARanger} />
+            )}
           />
           {/* « Non classé » : toujours en dernier, non déplaçable. */}
           {cours.sousModules
             .filter((s) => s.nonClasse)
             .map((sm) => (
-              <Section key={sm.id} sm={sm} ouvert={hash === `#sm-${sm.id}`} />
+              <Section key={sm.id} sm={sm} ouvert={hash === `#sm-${sm.id}`} onRanger={setARanger} />
             ))}
         </div>
       </main>
+      <RangerFiche fiche={aRanger} onFermer={() => setARanger(null)} />
     </>
   );
 }
@@ -93,7 +98,7 @@ export function PageCours() {
  * `ouvert` : vrai quand on arrive par un lien vers ce sous-module. Sinon la section est repliée ;
  * l'utilisateur la déplie / replie ensuite librement (React ne modifie l'attribut que si `ouvert` change).
  */
-function Section({ sm, ouvert }: { sm: SousModule; ouvert: boolean }) {
+function Section({ sm, ouvert, onRanger }: { sm: SousModule; ouvert: boolean; onRanger: (c: Chapitre) => void }) {
   const { recharger } = useBibliotheque();
   return (
     // <details> : dépliable nativement, au clavier compris (Entrée / Espace sur le titre).
@@ -123,14 +128,14 @@ function Section({ sm, ouvert }: { sm: SousModule; ouvert: boolean }) {
             await definirOrdre("chapitre", ids);
             await recharger();
           }}
-          rendu={(id) => <LigneChapitre c={sm.chapitres.find((c) => c.id === id)!} />}
+          rendu={(id) => <LigneChapitre c={sm.chapitres.find((c) => c.id === id)!} onRanger={onRanger} />}
         />
       </div>
     </details>
   );
 }
 
-function LigneChapitre({ c }: { c: Chapitre }) {
+function LigneChapitre({ c, onRanger }: { c: Chapitre; onRanger: (c: Chapitre) => void }) {
   const etat = useEtatVersLecteur();
   const { recharger, miniature, lienChapitre } = useBibliotheque();
   async function basculerFavori() {
@@ -155,6 +160,16 @@ function LigneChapitre({ c }: { c: Chapitre }) {
         onClick={basculerFavori}
       >
         <Icone nom="etoile" taille={20} plein={c.favori} />
+      </button>
+      <button
+        type="button"
+        className="btn btn-icone btn-fantome"
+        aria-label={`Ranger ailleurs : ${c.titre}`}
+        title="Ranger dans un autre dossier"
+        style={{ color: "var(--gris)" }}
+        onClick={() => onRanger(c)}
+      >
+        <Icone nom="dossier" taille={20} />
       </button>
     </div>
   );

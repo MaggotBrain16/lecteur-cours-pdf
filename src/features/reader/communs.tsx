@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { useBibliotheque } from "../../app/BibliothequeContext";
 import { definirFavori, definirStatut } from "../../db/progression";
 import { Icone } from "../../shared/ui";
+import { BoutonNotes } from "./Notes";
 import { idVoisin, LIBELLES_STATUT, type Chapitre, type situerChapitre } from "../library/arbre";
 import { libelleOrigine, useEtatVersLecteur, useOrigine } from "./origine";
 import type { PleinEcran } from "./pleinEcran";
@@ -81,6 +82,7 @@ export function EnteteLecteur({ position }: { position: Position }) {
       >
         <Icone nom="etoile" taille={20} plein={chapitre.favori} />
       </button>
+      <BoutonNotes empreinte={chapitre.empreinte} titre={chapitre.titre} />
       {chapitre.versionMobile && <ChoixVersion position={position} />}
     </header>
   );

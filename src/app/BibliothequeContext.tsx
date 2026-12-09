@@ -13,6 +13,7 @@ import { dossierMiniatures, effacerMiniatures, urlMiniature } from "../features/
 import { fileUnique } from "../shared/fileUnique";
 import { demarrerSynchro } from "../features/sync/synchro";
 import { relancerSiActif } from "../features/partage/partage";
+import { ecouterTelephone, publierEtat } from "../features/partage/echangePc";
 import { useTheme, type Theme } from "./theme";
 
 export type EtatApp = "chargement" | "sans-dossier" | "introuvable" | "pret";
@@ -70,7 +71,12 @@ export function BibliothequeProvider({ children }: { children: ReactNode }) {
 
   const recharger = useCallback(async () => {
     setArbreComplet(rapprocherVersionsMobiles(construireArbre(await lireBibliotheque())));
+    // Le téléphone voit l'ordre et les notes à jour à sa prochaine synchro.
+    publierEtat().catch(() => {});
   }, []);
+
+  // Changements faits sur le téléphone (ordre, notes) : écrits en base, puis la bibliothèque est relue.
+  useEffect(() => ecouterTelephone(() => void recharger()), [recharger]);
 
   useEffect(() => {
     void lireParametre("affichage_fiches").then((m) => setModeAffichage(lireMode(m)));

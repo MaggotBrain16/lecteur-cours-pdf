@@ -38,6 +38,8 @@ export interface Chapitre {
   versionMobile: Version | null;
   /** Fiche du dossier « mobile » sans équivalent PC. */
   mobileSeul: boolean;
+  /** Ordre choisi à la main (glisser-déposer), null sinon. */
+  ordre: number | null;
 }
 
 export interface SousModule {
@@ -98,6 +100,7 @@ export function construireArbre(lignes: LigneBibliotheque[]): Cours[] {
         coursId: l.coursId,
         versionMobile: null,
         mobileSeul: false,
+        ordre: l.ordre,
       },
     });
   }

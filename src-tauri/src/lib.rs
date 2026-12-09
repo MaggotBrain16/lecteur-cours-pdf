@@ -10,6 +10,7 @@ use partage::{EtatPartage, InfoPartage};
 use scan::{FichierConnu, ScanResultat};
 use serde::Serialize;
 use std::path::PathBuf;
+use std::sync::Arc;
 use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_fs::FsExt;
 
@@ -47,6 +48,15 @@ async fn import_pdfs(racine: String, cours: String, sous_module: String, sources
     .map_err(|e| e.to_string())?
 }
 
+/// Range une fiche dans un autre dossier (`dossier` : 1 à 3 noms sous la racine, créés si besoin).
+/// Renvoie le nouveau chemin relatif ; la surveillance du dossier met ensuite la bibliothèque à jour.
+#[tauri::command]
+async fn deplacer_fiche(racine: String, chemin_relatif: String, dossier: Vec<String>) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || import::deplacer(&PathBuf::from(racine), &chemin_relatif, &dossier))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 /// Autorise le front à lire (et surveiller) le dossier racine via le plugin fs.
 /// À appeler au démarrage et après chaque changement de dossier.
 #[tauri::command]
@@ -56,11 +66,21 @@ fn allow_root(app: AppHandle, racine: String) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-/// Active le partage Wi-Fi du dossier `racine` avec l'app mobile (lecture seule, protégé par `code`).
+/// Active le partage Wi-Fi du dossier `racine` avec l'app mobile (protégé par `code`).
 /// Rappeler la commande redémarre le serveur (changement de dossier ou de code).
+/// Les changements faits sur le téléphone (ordre, notes) arrivent au front par l'événement « partage://operations ».
 #[tauri::command]
-fn demarrer_partage(etat: State<EtatPartage>, racine: String, code: String) -> Result<InfoPartage, String> {
-    etat.demarrer(PathBuf::from(racine), code)
+fn demarrer_partage(app: AppHandle, etat: State<EtatPartage>, racine: String, code: String) -> Result<InfoPartage, String> {
+    let sur_operations: partage::SurOperations = Arc::new(move |operations| {
+        let _ = app.emit("partage://operations", operations);
+    });
+    etat.demarrer(PathBuf::from(racine), code, sur_operations)
+}
+
+/// Ordre, notes… que le téléphone récupère sur /api/etat (JSON préparé par le front).
+#[tauri::command]
+fn publier_etat_partage(etat: State<EtatPartage>, contenu: String) {
+    etat.publier(contenu);
 }
 
 #[tauri::command]
@@ -73,12 +93,20 @@ const BASE: &str = "sqlite:revisions.db";
 
 /// Liste ordonnée des migrations SQL. Ne jamais modifier une migration déjà livrée : en ajouter une nouvelle.
 fn migrations() -> Vec<tauri_plugin_sql::Migration> {
-    vec![tauri_plugin_sql::Migration {
-        version: 1,
-        description: "schema initial",
-        sql: en_crlf(include_str!("../migrations/001_schema.sql")),
-        kind: tauri_plugin_sql::MigrationKind::Up,
-    }]
+    vec![
+        tauri_plugin_sql::Migration {
+            version: 1,
+            description: "schema initial",
+            sql: en_crlf(include_str!("../migrations/001_schema.sql")),
+            kind: tauri_plugin_sql::MigrationKind::Up,
+        },
+        tauri_plugin_sql::Migration {
+            version: 2,
+            description: "notes",
+            sql: en_crlf(include_str!("../migrations/002_notes.sql")),
+            kind: tauri_plugin_sql::MigrationKind::Up,
+        },
+    ]
 }
 
 /// sqlx enregistre l'empreinte (SHA-384) du texte de chaque migration et refuse d'ouvrir la base si elle change.
@@ -102,7 +130,15 @@ pub fn run() {
                 .build(),
         )
         .manage(EtatPartage::default())
-        .invoke_handler(tauri::generate_handler![scan_root, import_pdfs, allow_root, demarrer_partage, arreter_partage])
+        .invoke_handler(tauri::generate_handler![
+            scan_root,
+            import_pdfs,
+            deplacer_fiche,
+            allow_root,
+            demarrer_partage,
+            arreter_partage,
+            publier_etat_partage
+        ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de l'application Tauri");
 }

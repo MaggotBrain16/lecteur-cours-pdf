@@ -70,6 +70,8 @@ export async function appliquerChangements(ch: Changements): Promise<void> {
       `INSERT OR IGNORE INTO favori (empreinte, ajoute_le) SELECT $2, ajoute_le FROM favori WHERE empreinte = $1`,
       [ancienne, nouvelle],
     );
+    // Les notes suivent la nouvelle version du fichier.
+    await base.execute("UPDATE note SET empreinte = $2 WHERE empreinte = $1", [ancienne, nouvelle]);
   }
 
   // 5. Les dossiers devenus vides disparaissent (la cascade a déjà supprimé leurs chapitres).

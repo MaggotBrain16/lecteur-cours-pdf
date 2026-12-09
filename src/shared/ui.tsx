@@ -34,6 +34,7 @@ const TRACES = {
   ),
   importer: <path d="M12 15V3M7 8l5-5 5 5M5 21h14" />,
   dossier: <path d="M3 6h6l2 2h10v11H3z" />,
+  note: <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5" />,
   coche: <path d="m5 12 5 5 9-10" />,
   croix: <path d="M6 6l12 12M18 6 6 18" />,
   moins: <path d="M5 12h14" />,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LigneBibliotheque } from "../../db/bibliotheque";
 import { construireArbre, idVoisin, situerChapitre, tousLesChapitres } from "./arbre";
-import { filtrerArbre, idAOuvrir, normaliser, rapprocherVersionsMobiles } from "./versions";
+import { filtrerArbre, idAOuvrir, normaliser, rangements, rapprocherVersionsMobiles } from "./versions";
 
 let prochainId = 1;
 /** Ligne de base pour un fichier à `chemin` (comme le scan : cours = 1er dossier, sous-module = 2e). */
@@ -113,5 +113,52 @@ describe("filtrerArbre", () => {
 
   it("« Les deux » : tout", () => {
     expect(filtrerArbre(arbre, "les_deux")).toBe(arbre);
+  });
+});
+
+describe("rapprochement après un déplacement", () => {
+  it("garde la version mobile d'une fiche PC rangée dans un autre module du même cours", () => {
+    const a = rapprocherVersionsMobiles(
+      construireArbre([
+        fichier("SQL/Module 2 - Requêtes/La projection.pdf"),
+        fichier("SQL/Module 5 - DML/La jointure.pdf"),
+        fichier("mobile/SQL mobile/Module 5/La projection.pdf"),
+      ]),
+    );
+    const projection = tousLesChapitres(a).find((c) => c.titre === "La projection")!;
+    expect(projection.versionMobile).not.toBeNull();
+    expect(tousLesChapitres(a).some((c) => c.mobileSeul)).toBe(false);
+  });
+
+  it("place une fiche mobile seulement selon son nom parmi les fiches PC", () => {
+    const a = rapprocherVersionsMobiles(
+      construireArbre([
+        fichier("SQL/Module 1/01 - Intro.pdf"),
+        fichier("SQL/Module 1/03 - Fin.pdf"),
+        fichier("mobile/SQL mobile/Module 1/02 - Milieu.pdf"),
+      ]),
+    );
+    expect(a[0].sousModules[0].chapitres.map((c) => c.titre)).toEqual(["Intro", "Milieu", "Fin"]);
+  });
+});
+
+describe("rangements", () => {
+  it("déplace la fiche PC et sa version mobile, dans le dossier mobile existant du cours", () => {
+    const projection = fiche("La projection");
+    expect(rangements(arbre, projection, "SQL avec SQL Server", "Module 6 - Vues")).toEqual([
+      { empreinte: projection.empreinte, cheminRelatif: projection.cheminRelatif, dossier: ["SQL avec SQL Server", "Module 6 - Vues"] },
+      {
+        empreinte: projection.versionMobile!.empreinte,
+        cheminRelatif: projection.versionMobile!.cheminRelatif,
+        dossier: ["mobile", "SQL avec SQL Server mobile", "Module 6 - Vues"],
+      },
+    ]);
+  });
+
+  it("crée « <cours> mobile » quand le cours n'a pas encore de fiche mobile", () => {
+    const recap = fiche("Fiche récap");
+    expect(rangements(arbre, recap, "Java", "")).toEqual([
+      { empreinte: recap.empreinte, cheminRelatif: recap.cheminRelatif, dossier: ["mobile", "Java mobile"] },
+    ]);
   });
 });
