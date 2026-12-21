@@ -138,8 +138,8 @@ export function rapprocherVersionsMobiles(arbre: Cours[]): Cours[] {
     });
   }
 
-  // Les fiches mobiles seulement prennent leur place (ordre manuel, puis numéro, puis nom) parmi les autres.
-  const cle = (c: Chapitre) => ({ nom: c.cheminRelatif.split("/").pop()!.replace(/\.[^.]+$/, ""), ordre: c.ordre });
+  // Les fiches mobiles seulement prennent leur place (même tri que construireArbre) parmi les autres.
+  const cle = (c: Chapitre) => ({ nom: c.cheminRelatif.split("/").pop()!.replace(/\.[^.]+$/, ""), ordre: c.ordre, position: c.position });
   for (const m of aTrier) m.chapitres.sort((a, b) => comparer(cle(a), cle(b)));
 
   return recalculer(cours);

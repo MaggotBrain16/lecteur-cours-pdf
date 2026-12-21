@@ -30,10 +30,12 @@ export function analyserNom(nom: string): NomAnalyse {
   return { numero: Number(m[1]), libelle: m[2].trim() };
 }
 
-/** Ce dont le tri a besoin : le nom brut et l'ordre manuel éventuel (glisser-déposer). */
+/** Ce dont le tri a besoin : le nom brut, l'ordre manuel éventuel (glisser-déposer) et la place dans le cours. */
 export interface Triable {
   nom: string;
   ordre: number | null;
+  /** Numéro de la fiche dans son module, lu dans le document (voir features/library/position.ts). */
+  position?: number | null;
 }
 
 // Comparaison « humaine » en français : « é » = « e », majuscules ignorées, « 2 » avant « 10 ».
@@ -43,8 +45,9 @@ const collator = new Intl.Collator("fr", { numeric: true, sensitivity: "base" })
  * Ordre d'affichage, à passer à `Array.sort` :
  *   1. « Non classé » toujours en dernier ;
  *   2. l'ordre manuel s'il existe (les éléments réordonnés passent avant les autres) ;
- *   3. le numéro du préfixe (les noms numérotés passent avant les autres) ;
- *   4. l'ordre alphabétique du libellé.
+ *   3. la place dans le cours, écrite dans la fiche (les récaps et annexes, sans numéro, passent après) ;
+ *   4. le numéro du préfixe (les noms numérotés passent avant les autres) ;
+ *   5. l'ordre alphabétique du libellé.
  */
 export function comparer(a: Triable, b: Triable): number {
   const aNonClasse = a.nom.trim() === "";
@@ -53,6 +56,9 @@ export function comparer(a: Triable, b: Triable): number {
 
   const ordre = comparerNullables(a.ordre, b.ordre);
   if (ordre !== 0) return ordre;
+
+  const position = comparerNullables(a.position ?? null, b.position ?? null);
+  if (position !== 0) return position;
 
   const na = analyserNom(a.nom);
   const nb = analyserNom(b.nom);

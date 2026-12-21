@@ -12,6 +12,8 @@ export interface LigneBibliotheque {
   nbPages: number | null;
   indexeLe: number | null;
   ordre: number | null;
+  /** Place dans le module, lue dans la fiche (null = pas encore cherchée, 0 = aucune). */
+  position: number | null;
   sousModuleId: number;
   sousModuleNom: string;
   sousModuleOrdre: number | null;
@@ -27,7 +29,7 @@ export interface LigneBibliotheque {
 
 export async function lireBibliotheque(): Promise<LigneBibliotheque[]> {
   return (await db()).select<LigneBibliotheque[]>(`
-    SELECT c.id, c.titre, c.chemin_relatif AS cheminRelatif, c.empreinte, c.nb_pages AS nbPages, c.indexe_le AS indexeLe, c.ordre,
+    SELECT c.id, c.titre, c.chemin_relatif AS cheminRelatif, c.empreinte, c.nb_pages AS nbPages, c.indexe_le AS indexeLe, c.ordre, c.position,
            s.id AS sousModuleId, s.nom_dossier AS sousModuleNom, s.ordre AS sousModuleOrdre,
            co.id AS coursId, co.nom_dossier AS coursNom, co.ordre AS coursOrdre, co.couleur,
            COALESCE(p.statut, 'non_lu') AS statut,

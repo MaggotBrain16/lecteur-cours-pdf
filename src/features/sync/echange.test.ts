@@ -25,6 +25,7 @@ describe("estOperation", () => {
     expect(estOperation({ type: "note", note: note("a", 1) })).toBe(true);
     expect(estOperation({ type: "ordre", niveau: "chapitre", cles: ["SQL/M1/a.pdf"] })).toBe(true);
     expect(estOperation({ type: "ordre", niveau: "sous_module", cles: [["SQL", "M1"]] })).toBe(true);
+    expect(estOperation({ type: "ordre_cours", cles: ["SQL/M1/a.pdf"] })).toBe(true);
   });
 
   it("refuse le reste", () => {
@@ -33,6 +34,7 @@ describe("estOperation", () => {
     expect(estOperation({ type: "note", note: { ...note("a", 1), texte: "x".repeat(TEXTE_MAX + 1) } })).toBe(false);
     expect(estOperation({ type: "note", note: { ...note("a", 1), supprime: "oui" } })).toBe(false);
     expect(estOperation({ type: "ordre", niveau: "chapitre", cles: [42] })).toBe(false);
+    expect(estOperation({ type: "ordre_cours", cles: [42] })).toBe(false);
     expect(estOperation({ type: "ordre", niveau: "sous_module", cles: [["SQL"]] })).toBe(false);
     expect(estOperation({ type: "ordre", niveau: "table", cles: [] })).toBe(false);
   });
@@ -43,13 +45,16 @@ describe("lireEtat", () => {
     const etat = lireEtat({
       notes: [note("a", 1), { id: 3 }],
       ordre: { cours: [["SQL", 0], ["Java"]], chapitres: [["SQL/M1/a.pdf", 2]] },
+      positions: [["SQL/M1/a.pdf", 8], ["SQL/M1/b.pdf", 0], ["x"]],
     });
     expect(etat.notes).toHaveLength(1);
+    expect(etat.positions).toEqual([["SQL/M1/a.pdf", 8]]);
     expect(etat.ordre).toEqual({ cours: [["SQL", 0]], sousModules: [], chapitres: [["SQL/M1/a.pdf", 2]] });
   });
 
   it("supporte un état vide ou invalide", () => {
     expect(lireEtat({}).notes).toEqual([]);
+    expect(lireEtat({}).positions).toEqual([]); // PC trop ancien
     expect(lireEtat("n'importe quoi").ordre.cours).toEqual([]);
   });
 });

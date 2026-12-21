@@ -22,6 +22,9 @@
   margin: 10px 0 0;
   font-size: 17px;
 }
+.enteteTitre .ordre {
+  margin-top: 14px;
+}
 .titre {
   font-size: 48px;
   font-weight: 800;

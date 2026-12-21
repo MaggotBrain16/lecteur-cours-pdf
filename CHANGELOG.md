@@ -3,6 +3,14 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versions selon
 [SemVer](https://semver.org/lang/fr/).
 
+## [1.4.0] — 2026-12-21
+
+### Ajouté
+- Ordre du cours automatique : le numéro écrit dans le bandeau de chaque fiche (« fiche 8 sur 11 ») sert à la ranger
+  dans son module, sur le PC et sur le téléphone. Les fiches sans numéro (récaps, synthèses) passent à la fin.
+- Bouton « Remettre dans l’ordre du cours » sur la page d’un cours, quand des fiches ont été déplacées à la main
+  (l’ordre manuel reste prioritaire tant qu’on ne l’utilise pas).
+
 ## [1.3.0] — 2026-12-09
 
 ### Ajouté

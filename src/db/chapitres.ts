@@ -42,6 +42,7 @@ export async function appliquerChangements(ch: Changements): Promise<void> {
          -- contenu différent : il faudra ré-extraire le texte
          indexe_le = CASE WHEN empreinte = $6 THEN indexe_le END,
          nb_pages  = CASE WHEN empreinte = $6 THEN nb_pages END,
+         position  = CASE WHEN empreinte = $6 THEN position END,
          empreinte = $6
        WHERE id = $7`,
       [sousModules.get(cleDossier(f)), f.cheminRelatif, f.titre, f.taille, f.mtime, f.empreinte, id],

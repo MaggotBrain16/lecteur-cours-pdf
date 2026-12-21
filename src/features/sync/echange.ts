@@ -33,6 +33,8 @@ export interface EtatPc {
   version: 1;
   notes: Note[];
   ordre: Ordre;
+  /** Place des fiches dans leur module, lue par le PC dans le texte des PDF (vide si le PC est trop ancien). */
+  positions: [cheminRelatif: string, position: number][];
 }
 
 export type Operation =
@@ -40,6 +42,8 @@ export type Operation =
   | { type: "ordre"; niveau: "cours"; cles: string[] }
   | { type: "ordre"; niveau: "sous_module"; cles: [string, string][] }
   | { type: "ordre"; niveau: "chapitre"; cles: string[] }
+  /** Oublie l'ordre manuel de ces fiches : elles reprennent l'ordre du cours. */
+  | { type: "ordre_cours"; cles: string[] }
   /** Fait par le serveur du PC lui-même (src-tauri/src/partage.rs) : la fiche est désignée par son empreinte. */
   | { type: "deplacer"; empreinte: string; dossier: string[] };
 
@@ -83,6 +87,7 @@ export function estOperation(v: unknown): v is Operation {
   if (typeof v !== "object" || v === null) return false;
   const o = v as Record<string, unknown>;
   if (o.type === "note") return estNote(o.note);
+  if (o.type === "ordre_cours") return Array.isArray(o.cles) && o.cles.length <= 2000 && o.cles.every((c) => estTexte(c));
   if (o.type === "ordre") {
     if (!Array.isArray(o.cles) || o.cles.length > 2000) return false;
     if (o.niveau === "cours" || o.niveau === "chapitre") return o.cles.every((c) => estTexte(c));
@@ -110,5 +115,8 @@ export function lireEtat(v: unknown): EtatPc {
         (c): c is [string, number] => Array.isArray(c) && estTexte(c[0]) && estNombre(c[1]),
       ),
     },
+    positions: liste(o.positions).filter(
+      (c): c is [string, number] => Array.isArray(c) && estTexte(c[0]) && estNombre(c[1]) && c[1] > 0,
+    ),
   };
 }

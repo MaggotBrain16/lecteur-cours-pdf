@@ -60,6 +60,13 @@ describe("comparer", () => {
     expect(trier([t("01 - A"), t("02 - B", 0), t("03 - C", 1)])).toEqual(["02 - B", "03 - C", "01 - A"]);
   });
 
+  it("suit la place dans le cours, puis met les fiches sans numéro à la fin", () => {
+    const p = (nom: string, position: number | null, ordre: number | null = null): Triable => ({ nom, ordre, position });
+    const liste = [p("Agilité", 8), p("Fiche récap", null), p("Le projet", 1), p("Conclusion", 11)];
+    expect(trier(liste)).toEqual(["Le projet", "Agilité", "Conclusion", "Fiche récap"]);
+    expect(trier([...liste, p("Déplacée à la main", 9, 0)])[0]).toBe("Déplacée à la main");
+  });
+
   it("met toujours « Non classé » à la fin, même avec un ordre manuel", () => {
     expect(trier([t("", 0), t("Zoologie"), t("01 - A")])).toEqual(["01 - A", "Zoologie", ""]);
   });

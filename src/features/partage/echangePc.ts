@@ -1,10 +1,10 @@
 // Côté PC des échanges avec le téléphone (voir features/sync/echange.ts) :
-//   - publie l'état (ordre + notes) que le téléphone lit sur /api/etat ;
+//   - publie l'état (ordre, place dans le cours, notes) que le téléphone lit sur /api/etat ;
 //   - applique les opérations reçues du téléphone (ordre, notes ; les déplacements sont faits par le serveur Rust).
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { db } from "../../db/client";
-import { definirOrdre } from "../../db/cours";
+import { definirOrdre, oublierOrdre } from "../../db/cours";
 import { fusionnerNotes, toutesLesNotes } from "../../db/notes";
 import { estOperation, type EtatPc, type Operation, type Ordre } from "../sync/echange";
 import { partageActuel } from "./partage";
@@ -28,10 +28,17 @@ async function lireOrdre(): Promise<Ordre> {
   };
 }
 
+async function lirePositions(): Promise<EtatPc["positions"]> {
+  const lignes = await (await db()).select<{ chemin: string; position: number }[]>(
+    "SELECT chemin_relatif AS chemin, position FROM chapitre WHERE position > 0",
+  );
+  return lignes.map((l) => [l.chemin, l.position]);
+}
+
 /** Met à jour l'état servi au téléphone (sans effet si le partage est arrêté). */
 export async function publierEtat(): Promise<void> {
   if (!partageActuel()) return;
-  const etat: EtatPc = { version: 1, notes: await toutesLesNotes(), ordre: await lireOrdre() };
+  const etat: EtatPc = { version: 1, notes: await toutesLesNotes(), ordre: await lireOrdre(), positions: await lirePositions() };
   await invoke("publier_etat_partage", { contenu: JSON.stringify(etat) });
 }
 
@@ -49,10 +56,15 @@ async function appliquerOrdre(op: Extract<Operation, { type: "ordre" }>): Promis
     const ids = new Map(lignes.map((l) => [`${l.cours}\u0000${l.nom}`, l.id]));
     await definirOrdre("sous_module", op.cles.flatMap(([c, s]) => ids.get(`${c}\u0000${s}`) ?? []));
   } else {
-    const lignes = await base.select<{ id: number; cle: string }[]>("SELECT id, chemin_relatif AS cle FROM chapitre");
-    const ids = new Map(lignes.map((l) => [l.cle, l.id]));
-    await definirOrdre("chapitre", op.cles.flatMap((c) => ids.get(c) ?? []));
+    await definirOrdre("chapitre", await idsDesChapitres(op.cles));
   }
+}
+
+/** Ids des chapitres à ces chemins (ceux qui n'existent plus sont ignorés). */
+async function idsDesChapitres(chemins: string[]): Promise<number[]> {
+  const lignes = await (await db()).select<{ id: number; cle: string }[]>("SELECT id, chemin_relatif AS cle FROM chapitre");
+  const ids = new Map(lignes.map((l) => [l.cle, l.id]));
+  return chemins.flatMap((c) => ids.get(c) ?? []);
 }
 
 /** Applique les opérations du téléphone, dans l'ordre où elles ont été faites. Les invalides sont ignorées. */
@@ -61,6 +73,7 @@ export async function appliquerOperations(operations: unknown): Promise<void> {
   for (const op of operations.filter(estOperation)) {
     if (op.type === "note") await fusionnerNotes([op.note]);
     else if (op.type === "ordre") await appliquerOrdre(op);
+    else if (op.type === "ordre_cours") await oublierOrdre(await idsDesChapitres(op.cles));
   }
 }
 

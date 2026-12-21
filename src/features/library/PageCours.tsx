@@ -5,9 +5,9 @@ import { BarreHaut } from "../../app/Layout";
 import { useBibliotheque } from "../../app/BibliothequeContext";
 import { definirFavori } from "../../db/progression";
 import { ChipStatut, Icone, Miniature, Piste, Surligne } from "../../shared/ui";
-import { definirOrdre } from "../../db/cours";
+import { definirOrdre, oublierOrdre } from "../../db/cours";
 import { ListeTriable, Poignee } from "../../shared/Triable";
-import type { Chapitre, SousModule } from "./arbre";
+import type { Chapitre, Cours, SousModule } from "./arbre";
 import { ouvrirImport } from "../importer/Import";
 import styles from "./PageCours.module.css";
 import { useEtatVersLecteur } from "../reader/origine";
@@ -58,6 +58,7 @@ export function PageCours() {
               {cours.sousModules.length} sous-module{cours.sousModules.length > 1 ? "s" : ""}, {total} chapitre
               {total > 1 ? "s" : ""}. Tu en as lu {lus}.
             </p>
+            <OrdreDuCours key={cours.id} cours={cours} />
           </div>
           <div className={styles.enteteProgression}>
             <div className={styles.entre}>
@@ -90,6 +91,42 @@ export function PageCours() {
       </main>
       <RangerFiche fiche={aRanger} onFermer={() => setARanger(null)} />
     </>
+  );
+}
+
+/**
+ * Bouton affiché quand des fiches ont été déplacées à la main : elles reprennent l'ordre du cours.
+ * « Annuler » remet l'ordre manuel tel qu'il était.
+ */
+function OrdreDuCours({ cours }: { cours: Cours }) {
+  const { recharger } = useBibliotheque();
+  const [avant, setAvant] = useState<number[][] | null>(null);
+  const deplaces = cours.sousModules.filter((s) => s.chapitres.some((c) => c.ordre !== null));
+
+  async function remettre() {
+    setAvant(deplaces.map((s) => s.chapitres.filter((c) => c.ordre !== null).map((c) => c.id)));
+    await oublierOrdre(deplaces.flatMap((s) => s.chapitres.map((c) => c.id)));
+    await recharger();
+  }
+  async function annuler() {
+    for (const ids of avant ?? []) await definirOrdre("chapitre", ids);
+    setAvant(null);
+    await recharger();
+  }
+
+  if (deplaces.length > 0) {
+    return (
+      <button type="button" className={`btn ${styles.ordre}`} onClick={remettre}>
+        <Icone nom="revoir" /> Remettre dans l'ordre du cours
+      </button>
+    );
+  }
+  if (!avant) return null;
+  return (
+    <p role="status" className={styles.ordre}>
+      Fiches remises dans l'ordre du cours.{" "}
+      <button type="button" className="btn" onClick={annuler}>Annuler</button>
+    </p>
   );
 }
 

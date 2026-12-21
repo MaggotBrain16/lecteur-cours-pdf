@@ -13,7 +13,7 @@ function fichier(chemin: string, autres: Partial<LigneBibliotheque> = {}): Ligne
   const idCours = [...cours].reduce((a, c) => a + c.charCodeAt(0), 0);
   const idSm = idCours * 1000 + [...sm].reduce((a, c) => a + c.charCodeAt(0), 0);
   return {
-    id: prochainId++, titre, cheminRelatif: chemin, empreinte: chemin, nbPages: null, indexeLe: null, ordre: null,
+    id: prochainId++, titre, cheminRelatif: chemin, empreinte: chemin, nbPages: null, indexeLe: null, ordre: null, position: null,
     sousModuleId: idSm, sousModuleNom: sm, sousModuleOrdre: null, coursId: idCours, coursNom: cours, coursOrdre: null,
     couleur: "#fff", statut: "non_lu", dernierePage: 1, ouvertLe: null, favori: 0, ...autres,
   };

@@ -2,7 +2,7 @@
 // extrait le texte page par page (FTS5) et crée la miniature de la page 1.
 import { join } from "@tauri-apps/api/path";
 import { readFile } from "@tauri-apps/plugin-fs";
-import { enregistrerTexte, lireAIndexer } from "../../db/texte";
+import { completerPositions, enregistrerTexte, lireAIndexer } from "../../db/texte";
 import { pdfjsLib } from "../../shared/pdf";
 import { estImage } from "../reader/communs";
 import { creerMiniature, creerMiniatureImage } from "./miniatures";
@@ -22,6 +22,7 @@ const pause = (): Promise<void> => {
  * À lancer via `fileUnique` (jamais deux indexations en parallèle).
  */
 export async function indexerEnAttente(racine: string, progression: (fait: number, total: number) => void): Promise<void> {
+  await completerPositions();
   const file = await lireAIndexer();
   for (let i = 0; i < file.length; i++) {
     const { empreinte, cheminRelatif } = file[i];

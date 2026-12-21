@@ -40,6 +40,8 @@ export interface Chapitre {
   mobileSeul: boolean;
   /** Ordre choisi à la main (glisser-déposer), null sinon. */
   ordre: number | null;
+  /** Place dans le module, écrite dans la fiche (« fiche 8 sur 11 »), null sinon. */
+  position: number | null;
 }
 
 export interface SousModule {
@@ -73,10 +75,10 @@ export function progressionDe(chapitres: Chapitre[]): Progression {
   return { lus, total, pourcentage: total === 0 ? 0 : Math.round((lus * 100) / total) };
 }
 
-/** Regroupe les lignes en arbre trié (ordre manuel, puis numéro, puis alphabétique). */
+/** Regroupe les lignes en arbre trié (ordre manuel, puis place dans le cours, puis numéro, puis alphabétique). */
 export function construireArbre(lignes: LigneBibliotheque[]): Cours[] {
   // Map : on regroupe par id, en gardant à côté le nom brut et l'ordre pour le tri.
-  const cours = new Map<number, { nom: string; ordre: number | null; couleur: string; sm: Map<number, { nom: string; ordre: number | null; ch: { nom: string; ordre: number | null; c: Chapitre }[] }> }>();
+  const cours = new Map<number, { nom: string; ordre: number | null; couleur: string; sm: Map<number, { nom: string; ordre: number | null; ch: { nom: string; ordre: number | null; position: number | null; c: Chapitre }[] }> }>();
 
   for (const l of lignes) {
     if (!cours.has(l.coursId)) cours.set(l.coursId, { nom: l.coursNom, ordre: l.coursOrdre, couleur: l.couleur, sm: new Map() });
@@ -85,6 +87,7 @@ export function construireArbre(lignes: LigneBibliotheque[]): Cours[] {
     co.sm.get(l.sousModuleId)!.ch.push({
       nom: l.titre,
       ordre: l.ordre,
+      position: l.position || null,
       c: {
         id: l.id,
         titre: analyserNom(l.titre).libelle,
@@ -101,6 +104,7 @@ export function construireArbre(lignes: LigneBibliotheque[]): Cours[] {
         versionMobile: null,
         mobileSeul: false,
         ordre: l.ordre,
+        position: l.position || null, // 0 = « pas de numéro »
       },
     });
   }

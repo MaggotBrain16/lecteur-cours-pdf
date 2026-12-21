@@ -106,6 +106,12 @@ fn migrations() -> Vec<tauri_plugin_sql::Migration> {
             sql: en_crlf(include_str!("../migrations/002_notes.sql")),
             kind: tauri_plugin_sql::MigrationKind::Up,
         },
+        tauri_plugin_sql::Migration {
+            version: 3,
+            description: "place dans le cours",
+            sql: en_crlf(include_str!("../migrations/003_position.sql")),
+            kind: tauri_plugin_sql::MigrationKind::Up,
+        },
     ]
 }
 
